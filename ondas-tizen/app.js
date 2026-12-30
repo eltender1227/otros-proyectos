@@ -1,5 +1,5 @@
 var AUDIO = /\.(mp3|m4a|aac|flac|ogg|wav)$/i, VIDEO = /\.(mp4|mkv|webm|mov|avi)$/i;
-var remote = [], field = 'ip', typed = { ip: '', code: '' };
+var remote = [], remoteList = '', field = 'ip', typed = { ip: '', code: '' };
 var all = [], list = [], queue = [], index = -1, tab = 'm', lyrics = null, line = -2;
 var $ = function (s) { return document.querySelector(s); };
 var player = $('#player');
@@ -100,8 +100,9 @@ function connect() {
   var base = 'http://' + typed.ip + ':8765/' + typed.code + '/';
   $('#status').textContent = 'Conectando…';
   get(base + 'list.json', 'text', function (body) {
+    remoteList = base + 'list.json';
     remote = JSON.parse(body).map(function (s, i) {
-      return { kind: 'm', title: s.title, artist: s.artist, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
+      return { kind: 'm', remote: true, title: s.title, artist: s.artist, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
     });
     try { localStorage.ip = typed.ip; } catch (e) { /* sin almacenamiento: se escribe otra vez */ }
     tab = 'm';
@@ -109,6 +110,36 @@ function connect() {
     phone(false);
   }, function () { $('#status').textContent = 'No pude conectar. ¿Mismo Wi-Fi y código correcto?'; });
 }
+function forget() {
+  if (index >= 0 && queue[index].remote) {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    open(false);
+    $('#bar').hidden = true;
+    index = -1;
+    queue = [];
+    lyrics = null;
+    $('#words').textContent = $('#title').textContent = $('#name').textContent = '';
+  }
+  // que ninguna canción del celular quede en la cola
+  var current = queue[index];
+  queue = queue.filter(function (t) { return !t.remote; });
+  index = queue.indexOf(current);
+  remote = [];
+  remoteList = '';
+  show();
+  $('[data-tab="' + tab + '"]').focus();
+}
+setInterval(function () {
+  if (!remoteList) return;
+  var x = new XMLHttpRequest();
+  x.open('GET', remoteList);
+  x.timeout = 4000;
+  x.onload = function () { if (x.status !== 200 && remoteList) forget(); };
+  x.onerror = x.ontimeout = function () { if (remoteList) forget(); };
+  x.send();
+}, 5000);
 ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'Borrar', 'Conectar'].forEach(function (k) {
   var b = document.createElement('button');
   b.textContent = k;
@@ -122,7 +153,7 @@ function play(i) {
   index = (i + queue.length) % queue.length;
   var t = queue[index];
   player.src = t.uri;
-  player.play();
+  start();
   $('#bar').hidden = false;
   $('#name').textContent = $('#title').textContent = t.title;
   paint($('#art'), t);
@@ -140,7 +171,11 @@ function open(yes) {
   (yes ? $('#toggle') : $('[data-tab="' + tab + '"]')).focus();
   if (yes) draw(line);
 }
-function toggle() { if (player.paused) player.play(); else player.pause(); }
+function start() {
+  var p = player.play();
+  if (p) p.catch(function () { /* el fallo se muestra en player.onerror */ });
+}
+function toggle() { if (player.paused) start(); else player.pause(); }
 function seek(s) { player.currentTime = Math.max(0, player.currentTime + s); }
 
 // ---------- letra ----------
@@ -188,7 +223,7 @@ player.ontimeupdate = function () {
 };
 player.onplay = player.onpause = function () { $('#toggle').textContent = player.paused ? '▶' : '⏸'; };
 player.onended = function () { play(index + 1); };
-player.onerror = function () { $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
+player.onerror = function () { if (queue[index]) $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
 
 // ---------- control remoto ----------
 document.addEventListener('click', function (e) {

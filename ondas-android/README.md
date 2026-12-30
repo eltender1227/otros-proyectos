@@ -1,6 +1,6 @@
 # Sonara para Android y Android TV
 
-Versión de prueba (0.5). Android 5.0 o posterior.
+Versión de prueba (0.6). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
@@ -17,7 +17,7 @@ En Android 11 o posterior el sistema puede impedir leer el `.lrc`; la letra incr
 
 ## Pasar la música a la tele
 
-Botón **A la tele** → **Compartir mi música**. En una tele Samsung con Sonara (ver `ondas-tizen`), en **Del celular**, se escriben la dirección y el código. La música suena desde el celular, que debe seguir en el mismo Wi-Fi: no se copia a la tele. No va cifrada, así que úsalo solo en el Wi-Fi de casa.
+Botón **A la tele**: marca las carpetas que la tele puede ver y pulsa **Compartir mi música**. Todas empiezan sin marcar, las subcarpetas se marcan aparte y los videos nunca se comparten. En una tele Samsung con Sonara (ver `ondas-tizen`), en **Del celular**, se escriben la dirección y el código. La música suena desde el celular, que debe seguir en el mismo Wi-Fi: no se copia a la tele. No va cifrada, así que úsalo solo en el Wi-Fi de casa.
 
 ## Compilar
 

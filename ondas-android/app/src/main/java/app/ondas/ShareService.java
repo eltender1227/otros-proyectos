@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Mantiene el servidor encendido mientras se comparte, aunque se apague la pantalla. */
 public class ShareService extends Service implements ShareServer.Source {
@@ -56,9 +57,11 @@ public class ShareService extends Service implements ShareServer.Source {
 
     private void read() {
         Uri base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+        Set<String> chosen = Folders.chosen(this);
         try (Cursor c = getContentResolver().query(base, new String[] {"_id", "title", "artist", "_data"},
                 "is_music != 0", null, "title COLLATE NOCASE")) {
             while (c != null && c.moveToNext()) {
+                if (!chosen.contains(Folders.of(c.getString(3)))) continue;
                 songs.add(new ShareServer.Song(c.getString(1), c.getString(2)));
                 uris.add(ContentUris.withAppendedId(base, c.getLong(0)));
                 paths.add(c.getString(3));
