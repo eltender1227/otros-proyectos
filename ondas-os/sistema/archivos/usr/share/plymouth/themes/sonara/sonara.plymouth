@@ -1,0 +1,7 @@
+[Plymouth Theme]
+Name=Sonara
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/sonara
+ScriptFile=/usr/share/plymouth/themes/sonara/sonara.script

@@ -115,6 +115,7 @@ function extractAll(row) {
     pending.forEach(function (t) { t.state = ''; mark(t); });
     pending = [];
   };
+  folder.setAttribute('data-pc', 'open');
   folder.textContent = 'Abrir carpeta';
   folder.onclick = function () { sonara.openExtracted(); };
   text.id = 'extracted';

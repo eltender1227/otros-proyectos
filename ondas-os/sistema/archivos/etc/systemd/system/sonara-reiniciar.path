@@ -1,0 +1,5 @@
+[Path]
+PathExists=/run/sonara/reiniciar
+
+[Install]
+WantedBy=multi-user.target

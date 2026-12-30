@@ -2,7 +2,7 @@
 
 Un sistema operativo que es un reproductor multimedia: se enciende y ya estás en el reproductor. Sin escritorio ni ventanas.
 
-**Estado:** prototipo de interfaz. `index.html` se abre en cualquier navegador; la reproducción es simulada.
+**Estado:** ya hay una versión que arranca de verdad en una PC: ver [`sistema/`](sistema/README.md). Además, `index.html` es el prototipo de interfaz; se abre en cualquier navegador y su reproducción es simulada.
 
 ## Pantallas
 

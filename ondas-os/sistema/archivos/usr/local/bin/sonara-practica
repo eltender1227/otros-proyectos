@@ -1,0 +1,15 @@
+#!/bin/sh
+# Dos antenas simuladas: una es de Sonara y la otra, aislada en su propio espacio, hace de router
+set -e
+modprobe mac80211_hwsim radios=2
+phy=$(ls /sys/class/ieee80211 | tail -n 1)
+card=$(ls /sys/class/ieee80211/$phy/device/net | head -n 1)
+ip netns add practica
+iw phy $phy set netns name practica
+ip netns exec practica ip addr add 10.77.0.1/24 dev $card
+ip netns exec practica ip link set $card up
+sed "s/^interface=.*/interface=$card/" /etc/sonara/practica.conf > /run/practica.conf
+ip netns exec practica hostapd -B /run/practica.conf
+# sin puerta de enlace: internet sigue saliendo por el cable
+ip netns exec practica dnsmasq --conf-file=/dev/null --port=0 --interface=$card --bind-interfaces \
+  --dhcp-range=10.77.0.10,10.77.0.50,12h --dhcp-option=3 --dhcp-option=6 --dhcp-leasefile=/run/practica.leases --user=root

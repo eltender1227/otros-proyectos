@@ -4,6 +4,9 @@ const { extract } = require('./extract.js');
 const path = require('path');
 const { pathToFileURL, fileURLToPath } = require('url');
 
+// Sonara OS añade aquí lo suyo (Wi-Fi, apagar, memorias USB); en Windows no existe
+const system = fs.existsSync(path.join(__dirname, 'sistema.js')) ? require('./sistema.js') : { window: {}, folders: [], start() {} };
+
 const MEDIA = /\.(mp3|m4a|aac|flac|ogg|wav|mp4|mkv|webm|mov|avi|lrc)$/i;
 let win;
 
@@ -25,7 +28,7 @@ async function walk(dir, depth, found) {
 // La ventana no puede pedir una ruta cualquiera: solo estas acciones
 ipcMain.handle('scan', async () => {
   const found = new Map(); // por carpeta, para no repetir si una está dentro de otra
-  for (const dir of [app.getPath('music'), app.getPath('videos'), ...chosen()]) await walk(dir, 0, found);
+  for (const dir of [app.getPath('music'), app.getPath('videos'), ...system.folders, ...chosen()]) await walk(dir, 0, found);
   const folders = [...found.values()];
   listed = new Set(folders.flat().map(f => f.url));
   return folders;
@@ -58,14 +61,16 @@ function open() {
   win = new BrowserWindow({
     width: 1280, height: 760, minWidth: 720, minHeight: 440, backgroundColor: '#0d0f14', title: 'Sonara',
     icon: path.join(__dirname, 'ui', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false, spellcheck: false },
+    ...system.window
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('before-input-event', (e, key) => {
-    if (key.type === 'keyDown' && key.key === 'F11') win.setFullScreen(!win.isFullScreen());
+    if (key.type === 'keyDown' && key.key === 'F11' && !system.window.kiosk) win.setFullScreen(!win.isFullScreen());
   });
+  system.start(win);
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 }
 

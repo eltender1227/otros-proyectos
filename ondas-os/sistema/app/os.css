@@ -1,0 +1,46 @@
+[data-pc="add"], [data-pc="open"], #folders { display: none; }
+body[data-setup] > *:not(#setup):not(#etiqueta):not(#magia):not(#dice) { display: none !important; }
+#setup { display: none; }
+body[data-setup] > #setup { display: flex; width: 1920px; height: 1000px; flex-direction: column; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; text-align: center; }
+#setup h1 { font-size: 60px; margin-bottom: 20px; }
+#setup p { color: #a5abba; font-size: 32px; margin-bottom: 34px; min-height: 40px; }
+#setup .estado { color: #ffb547; margin: 20px 0 0; }
+#setup button { background: #171a22; min-width: 300px; margin: 10px 0; }
+#setup button:focus { background: #2a2f3b; }
+#setup button:disabled { opacity: .4; }
+#setup .ir { background: #ffb547; color: #0d0f14; font-weight: bold; }
+#setup .ir:focus { background: #ffc873; border-color: #fff; }
+#setup.hola h1 { font-size: 130px; animation: appear 1.4s ease .7s both; }
+#setup.hola p { font-size: 40px; animation: appear 1s ease 1.7s both; }
+.marca { animation: llega 1.2s cubic-bezier(.2, 1.4, .4, 1) both; }
+.marca svg { width: 330px; height: 330px; }
+@keyframes llega { from { opacity: 0; transform: scale(.4) rotate(-25deg); } to { opacity: 1; transform: none; } }
+.redes { width: 1240px; max-height: 420px; overflow-y: auto; margin-bottom: 10px; color: #8d93a3; font-size: 32px; }
+#setup .red { width: 590px; margin: 8px 12px; padding: 16px 26px; text-align: left; color: #f2f1ec; }
+.red b, .red small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.red small { color: #8d93a3; font-size: 24px; }
+.campo { display: flex; align-items: center; width: 1100px; height: 90px; background: #171a22; border: 4px solid #ffb547; border-radius: 16px; padding: 0 12px 0 28px; margin-bottom: 16px; }
+#clave { flex: 1; text-align: left; font: 40px 'DejaVu Sans Mono', monospace; white-space: pre; overflow: hidden; }
+#setup #ojo { min-width: 150px; margin: 0; }
+#teclas { margin-bottom: 10px; }
+#setup #teclas button { min-width: 88px; height: 70px; padding: 6px 18px; margin: 4px; }
+#setup #teclas .on { color: #ffb547; }
+.gira { width: 90px; height: 90px; border: 10px solid #2a2f3b; border-top-color: #ffb547; border-radius: 50%; animation: gira 1s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+#sistema button { margin: 0 6px 16px; }
+#volumen { position: fixed; right: 60px; top: 40px; padding: 18px 34px; border-radius: 16px; background: #ffb547; color: #0d0f14; font-weight: bold; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 50; }
+#volumen.on { opacity: 1; }
+/* etiqueta */
+#etiqueta { position: fixed; left: 50%; bottom: 2px; width: 960px; margin: 0 0 0 -480px; padding: 2px 16px 4px; z-index: 60; background: #f3e9c8; color: #2b2413; border: 3px solid transparent; border-radius: 4px; font: 20px/1.15 'Comic Neue', 'Comic Sans MS', cursive; text-align: center; transform: rotate(-.4deg); }
+#etiqueta:hover, #etiqueta:focus { background: #fff6d8; border-color: #ff7a0a; }
+#etiqueta b, #etiqueta small { display: block; font-size: 20px; }
+#now:not([hidden]) ~ #etiqueta { display: none; }
+body[data-setup] > #etiqueta { display: block !important; }
+[data-boom] #etiqueta { animation: despega 1.6s ease-in both; pointer-events: none; }
+@keyframes despega { 30% { transform: rotate(-7deg) translate(0, -30px); } to { transform: rotate(40deg) translate(300px, 500px); } }
+#magia, #dice { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 80; }
+#dice { display: none; align-items: center; justify-content: center; font-size: 110px; font-weight: bold; color: #ffb547; text-shadow: 0 4px 30px #000; }
+[data-boom] #dice { display: flex; pointer-events: auto; background: rgba(13, 15, 20, .55); }
+[data-boom=puf] #dice { background: #0d0f14; font-size: 76px; animation: brilla 1s ease-out; }
+[data-boom=puf] #magia { z-index: 90; }
+@keyframes brilla { from { background: #ffe2ae; } to { background: #0d0f14; } }

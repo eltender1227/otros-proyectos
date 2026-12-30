@@ -1,0 +1,12 @@
+[Unit]
+Description=Wi-Fi de mentira para probar Sonara OS en una máquina virtual
+ConditionVirtualization=vm
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/sonara-practica
+
+[Install]
+WantedBy=multi-user.target

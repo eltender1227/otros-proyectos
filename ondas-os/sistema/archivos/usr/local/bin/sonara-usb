@@ -1,0 +1,13 @@
+#!/bin/sh
+# Monta o suelta una memoria USB en /media/NOMBRE
+[ "$1" = quitar ] && exec systemd-run --no-block --collect sh -c "umount -l '/media/$2'; rmdir '/media/$2'"
+options=ro,nosuid,nodev,noexec
+case "$ID_FS_TYPE" in
+  vfat) type=vfat options=$options,utf8 ;;
+  exfat) type=exfat ;;
+  ntfs) type=ntfs3 ;;
+  ext4|ext3|ext2) type=ext4 ;;
+  iso9660|udf) type=$ID_FS_TYPE ;;
+  *) exit 0 ;;
+esac
+exec systemd-run --no-block --collect sh -c "mkdir -p '/media/$2' && { mount -t $type -o $options '/dev/$2' '/media/$2' || rmdir '/media/$2'; }"

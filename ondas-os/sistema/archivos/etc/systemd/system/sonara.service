@@ -1,0 +1,24 @@
+[Unit]
+Description=Sonara a pantalla completa
+After=systemd-user-sessions.service plymouth-quit-wait.service dbus.service systemd-logind.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=sonara
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+RuntimeDirectory=sonara
+WorkingDirectory=/home/sonara
+ExecStartPre=+-/bin/sh -c 'printf "\\033c" > /dev/tty1'
+ExecStartPre=+-/usr/bin/plymouth quit --retain-splash
+ExecStart=/usr/bin/xinit /usr/local/bin/sonara-pantalla -- :0 vt1 -nolisten tcp -background none -s 0 -dpms
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target
