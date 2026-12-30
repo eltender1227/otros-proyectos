@@ -1,6 +1,6 @@
-# Sonara para Tizen (teles Samsung)
+# Sonara TV para Tizen (teles Samsung)
 
-Versión de prueba 0.17. **No se ha probado en una tele.**
+Versión de prueba 0.18. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
@@ -21,7 +21,7 @@ Samsung solo instala apps firmadas con un certificado tuyo, así que hay que fir
 ```
 sdb connect IP_DE_LA_TELE
 tizen package -t wgt -s TU_PERFIL -- .
-tizen install -n Sonara.wgt -t NOMBRE_DE_LA_TELE
+tizen install -n "Sonara TV.wgt" -t NOMBRE_DE_LA_TELE
 ```
 
 ## Probar el lector de letras

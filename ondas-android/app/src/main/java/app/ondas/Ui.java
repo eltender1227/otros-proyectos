@@ -23,6 +23,9 @@ final class Ui {
     static final int DIM = Color.parseColor("#8D93A3");
     static final int ACCENT = Color.parseColor("#FFB547");
 
+    /** ¿Es Sonara TV? */
+    static boolean tv(Context c) { return c.getResources().getBoolean(R.bool.tv); }
+
     static int dp(Context c, int v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }
@@ -31,9 +34,9 @@ final class Ui {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(BG);
-        // margen para que los televisores no recorten los bordes
-        int p = dp(c, 20);
-        l.setPadding(p, p, p, p);
+        // en los televisores, más margen: algunos recortan los bordes
+        int side = dp(c, tv(c) ? 48 : 20), top = dp(c, tv(c) ? 27 : 20);
+        l.setPadding(side, top, side, top);
         return l;
     }
 

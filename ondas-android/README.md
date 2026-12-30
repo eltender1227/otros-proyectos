@@ -4,7 +4,7 @@ Versión de prueba (0.6). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
-- En Android TV aparece en la pantalla de inicio y se maneja con el control remoto.
+- En Android TV se llama **Sonara TV**: aparece en la pantalla de inicio y se maneja con el control remoto.
 
 ## Letra
 

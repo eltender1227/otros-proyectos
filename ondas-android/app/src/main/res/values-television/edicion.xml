@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La misma app se presenta como Sonara en el celular y como Sonara TV en los televisores -->
+<resources>
+    <string name="app_name">Sonara TV</string>
+    <bool name="tv">true</bool>
+</resources>

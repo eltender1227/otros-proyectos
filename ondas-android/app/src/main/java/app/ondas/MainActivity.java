@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView logo = Ui.bold(Ui.text(this, 20, Ui.ACCENT));
-        logo.setText("Sonara");
+        logo.setText(R.string.app_name);
         Ui.withIcon(logo, R.drawable.ic_logo);
         logo.setPadding(0, 0, Ui.dp(this, 16), 0);
         header.addView(logo);
@@ -65,7 +65,8 @@ public class MainActivity extends Activity {
         header.addView(musicTab);
         header.addView(videoTab);
         header.addView(listTab);
-        header.addView(Ui.withIcon(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))), R.drawable.ic_phone));
+        // compartir hacia la tele solo tiene sentido desde el celular
+        if (!Ui.tv(this)) header.addView(Ui.withIcon(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))), R.drawable.ic_phone));
         HorizontalScrollView tabs = new HorizontalScrollView(this);
         tabs.addView(header);
         root.addView(tabs);
@@ -76,7 +77,7 @@ public class MainActivity extends Activity {
 
         grid = new GridView(this);
         grid.setNumColumns(GridView.AUTO_FIT);
-        grid.setColumnWidth(Ui.dp(this, 150));
+        grid.setColumnWidth(Ui.dp(this, Ui.tv(this) ? 170 : 150));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setVerticalSpacing(Ui.dp(this, 8));
         grid.setSelector(Ui.focusable(this, Color.TRANSPARENT));
