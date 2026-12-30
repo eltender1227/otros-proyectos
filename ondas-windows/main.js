@@ -1,7 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { pathToFileURL } = require('url');
+const { pathToFileURL, fileURLToPath } = require('url');
 
 const MEDIA = /\.(mp3|m4a|aac|flac|ogg|wav|mp4|mkv|webm|mov|avi|lrc)$/i;
 let win;
@@ -25,7 +25,19 @@ async function walk(dir, depth, found) {
 ipcMain.handle('scan', async () => {
   const found = new Map(); // por carpeta, para no repetir si una está dentro de otra
   for (const dir of [app.getPath('music'), app.getPath('videos'), ...chosen()]) await walk(dir, 0, found);
-  return [...found.values()];
+  const folders = [...found.values()];
+  listed = new Set(folders.flat().map(f => f.url));
+  return folders;
+});
+// trozo de un archivo de la lista, para leer su carátula
+let listed = new Set();
+ipcMain.handle('read', async (e, url, from, count) => {
+  if (!listed.has(url) || !(from >= 0) || !(count > 0) || count > 8 * 1024 * 1024) return null;
+  const file = await fs.promises.open(fileURLToPath(url));
+  try {
+    const { buffer, bytesRead } = await file.read(new Uint8Array(count), 0, count, from);
+    return buffer.subarray(0, bytesRead);
+  } finally { await file.close(); }
 });
 ipcMain.handle('folders', () => chosen());
 ipcMain.handle('add', async () => {

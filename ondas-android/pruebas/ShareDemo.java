@@ -18,6 +18,11 @@ public class ShareDemo {
                 File f = new File(args[i + 1].replaceAll("\\.[^.]+$", ".lrc"));
                 return f.exists() ? open(f) : null;
             }
+            // aquí la carátula es el .jpg con el mismo nombre
+            public ShareServer.Content cover(int i) throws IOException {
+                File f = new File(args[i + 1].replaceAll("\\.[^.]+$", ".jpg"));
+                return f.exists() ? open(f) : null;
+            }
             ShareServer.Content open(File f) throws IOException {
                 return new ShareServer.Content(new FileInputStream(f), f.length());
             }

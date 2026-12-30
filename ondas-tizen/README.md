@@ -1,9 +1,10 @@
 # Sonara TV para Tizen (teles Samsung)
 
-Versión de prueba 0.20. **No se ha probado en una tele.**
+Versión de prueba 0.21. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
+Muestra la carátula incrustada en MP3, M4A y FLAC; si la canción no trae, queda un color.
 
 ## Música del celular
 
@@ -27,3 +28,7 @@ tizen install -n "Sonara TV.wgt" -t NOMBRE_DE_LA_TELE
 ## Probar el lector de letras
 
 `node pruebas/lyrics.test.js [archivos.mp3 archivos.m4a]`
+
+## Probar el lector de carátulas
+
+`node pruebas/covers.test.js imagen.jpg canción.mp3...` (canciones con esa misma imagen incrustada)

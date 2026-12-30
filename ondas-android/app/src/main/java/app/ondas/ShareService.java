@@ -9,12 +9,14 @@ import android.content.ContentUris;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.provider.MediaStore;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -84,6 +86,19 @@ public class ShareService extends Service implements ShareServer.Source {
         int dot = path.lastIndexOf('.');
         File lrc = new File((dot > 0 ? path.substring(0, dot) : path) + ".lrc");
         return lrc.canRead() ? new ShareServer.Content(new FileInputStream(lrc), lrc.length()) : null;
+    }
+
+    @Override public ShareServer.Content cover(int i) throws IOException {
+        MediaMetadataRetriever m = new MediaMetadataRetriever();
+        try {
+            m.setDataSource(this, uris.get(i));
+            byte[] picture = m.getEmbeddedPicture();
+            return picture == null ? null : new ShareServer.Content(new ByteArrayInputStream(picture), picture.length);
+        } catch (RuntimeException e) {
+            return null; // archivo dañado o que ya no está
+        } finally {
+            try { m.release(); } catch (Exception ignored) { }
+        }
     }
 
     private Notification notification() {

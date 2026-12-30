@@ -18,7 +18,9 @@ window.tizen = {
         ok({ listFiles: function (done) {
           done(folders.map(function (files) {
             return { name: 'carpeta', isDirectory: true, listFiles: function (list) {
-              list(files.map(function (f) { return { name: f.name, toURI: function () { return f.url; } }; }));
+              list(files.map(function (f) { return { name: f.name, toURI: function () { return f.url; }, part: function (from, count, ok) {
+                sonara.read(f.url, from, count).then(ok, function () { ok(null); });
+              } }; }));
             } };
           }));
         } });

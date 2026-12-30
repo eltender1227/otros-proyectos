@@ -11,7 +11,7 @@ function swap(text, pairs) {
 }
 fs.rmSync(ui, { recursive: true, force: true });
 fs.mkdirSync(ui);
-for (const f of ['lyrics.js', 'style.css', 'icon.png']) fs.copyFileSync(path.join(from, f), path.join(ui, f));
+for (const f of ['lyrics.js', 'covers.js', 'style.css', 'icon.png']) fs.copyFileSync(path.join(from, f), path.join(ui, f));
 for (const f of ['pc.js', 'pc.css']) fs.copyFileSync(path.join(__dirname, f), path.join(ui, f));
 
 const folder = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6l2 2h10v12H3z"/></svg>';

@@ -24,7 +24,7 @@ function scan() {
           if (f.isDirectory) { if (depth < 6) walk(f, depth + 1); return; }
           var kind = AUDIO.test(f.name) ? 'm' : VIDEO.test(f.name) ? 'v' : '';
           var title = f.name.replace(/\.[^.]+$/, '');
-          if (kind) all.push({ kind: kind, title: title, uri: f.toURI(), lrc: lrc[title.toLowerCase()] });
+          if (kind) all.push({ kind: kind, title: title, uri: f.toURI(), lrc: lrc[title.toLowerCase()], file: f });
         });
         done();
       }, done);
@@ -45,7 +45,25 @@ function finish() {
 // ---------- biblioteca ----------
 var ICONS = { play: 'M8 5v14l11-7z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z', note: 'M12 3v10.6a4 4 0 1 0 2 3.4V7h4V3z' };
 function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
+// Pone la carátula cuando se termina de leer; mientras, o si no trae, queda el color
+function dress(el, t, urgent, then) {
+  Covers.get(t, function () { return el.getAttribute('data-uri') === t.uri && document.body.contains(el); }, function (c) {
+    if (!c) return;
+    el.style.background = 'url("' + c.url + '") center / cover';
+    el.textContent = '';
+    if (then) then(c);
+  }, urgent);
+}
+// en la lista solo se leen las que están a la vista
+var seen = window.IntersectionObserver && new IntersectionObserver(function (entries) {
+  entries.forEach(function (e) {
+    if (!e.isIntersecting) return;
+    seen.unobserve(e.target);
+    dress(e.target, e.target.track);
+  });
+});
 function paint(el, t) {
+  el.setAttribute('data-uri', t.uri);
   var hue = 0;
   for (var i = 0; i < t.title.length; i++) hue = (hue * 31 + t.title.charCodeAt(i)) % 360;
   el.style.background = 'linear-gradient(140deg,hsl(' + hue + ',65%,52%),hsl(' + (hue + 60) % 360 + ',55%,24%))';
@@ -55,6 +73,7 @@ function paint(el, t) {
 function show(message) {
   var box = $('#library');
   box.textContent = '';
+  if (seen) seen.disconnect();
   list = tab !== 'p' ? all.concat(remote).filter(function (t) { return t.kind === tab; })
     : saved().map(function (uri) { return all.filter(function (t) { return t.uri === uri; })[0]; }).filter(Boolean);
   if (message || !list.length) {
@@ -67,9 +86,11 @@ function show(message) {
     b.setAttribute('data-play', i);
     b.innerHTML = '<div class="art"></div><b></b><small></small>';
     paint(b.children[0], t);
+    b.children[0].track = t;
     b.children[1].textContent = t.title;
     b.children[2].textContent = t.artist || (tab === 'v' ? 'Video' : 'Música');
     box.appendChild(b);
+    if (seen) seen.observe(b.children[0]); else dress(b.children[0], t);
   });
   [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
     b.className = b.getAttribute('data-tab') === tab ? 'on' : '';
@@ -227,6 +248,10 @@ function play(i) {
   $('#waves').style.color = 'hsl(' + paint($('#art'), t) + ',65%,55%)';
   markFav();
   $('#backdrop').style.background = $('#art').style.background;
+  dress($('#art'), t, true, function (c) {
+    $('#backdrop').style.background = $('#art').style.background;
+    $('#waves').style.color = c.color;
+  });
   document.body.className = t.kind === 'v' ? 'video' : '';
   var song = $('.song');
   song.className = 'song';

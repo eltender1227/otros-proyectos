@@ -29,6 +29,7 @@ final class ShareServer {
         List<Song> songs();
         Content audio(int index) throws IOException;
         Content lyrics(int index) throws IOException;
+        Content cover(int index) throws IOException;
     }
 
     private final Source source;
@@ -76,7 +77,8 @@ final class ShareServer {
             int index = path.length == 4 ? Integer.parseInt(path[3]) : -1;
             if (index < 0 || index >= source.songs().size()) { status(out, "404 Not Found"); return; }
             Content c = path[2].equals("audio") ? source.audio(index)
-                    : path[2].equals("lrc") ? source.lyrics(index) : null;
+                    : path[2].equals("lrc") ? source.lyrics(index)
+                    : path[2].equals("cover") ? source.cover(index) : null;
             if (c == null) status(out, "404 Not Found");
             else send(out, c, path[2].equals("audio") ? range : null);
         } catch (IOException | RuntimeException e) {
