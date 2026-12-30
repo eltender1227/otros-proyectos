@@ -1,0 +1,28 @@
+/* Sin gap, min() ni aspect-ratio: las teles de hace unos años no los entienden */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: #0d0f14; color: #f2f1ec; font: 28px sans-serif; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; background: transparent; border: 4px solid transparent; border-radius: 16px; padding: 12px 24px; margin-right: 8px; }
+button:focus { outline: none; border-color: #ffb547; }
+header { height: 130px; display: flex; align-items: center; padding: 0 60px; }
+.logo { color: #ffb547; font-weight: bold; font-size: 36px; margin-right: 40px; }
+header button.on { background: #171a22; }
+main { height: 790px; overflow: hidden; padding: 0 60px; }
+main p { color: #8d93a3; padding: 30px 0; }
+.card { width: 280px; height: 380px; float: left; margin: 0 12px 12px 0; padding: 12px; text-align: left; vertical-align: top; }
+.card b, .card small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; }
+.card small { color: #8d93a3; font-size: 22px; margin-top: 0; }
+.art { width: 248px; height: 248px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 80px; }
+#now { height: 920px; display: flex; padding: 40px 60px; }
+.song { width: 700px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.song .art { width: 440px; height: 440px; font-size: 150px; }
+.song h1 { font-size: 44px; margin-top: 24px; }
+#words { flex: 1; overflow: hidden; position: relative; text-align: center; color: #8d93a3; font-size: 42px; line-height: 1.6; }
+#words .on { color: #ffb547; }
+#player { display: none; position: fixed; left: 0; top: 0; width: 1920px; height: 920px; background: #000; }
+body.video #player { display: block; }
+footer { position: fixed; left: 0; bottom: 0; width: 1920px; height: 160px; background: #171a22; display: flex; align-items: center; padding: 0 60px; }
+.progress { position: absolute; left: 0; top: 0; width: 100%; height: 8px; background: #2a2f3b; }
+.progress i { display: block; height: 100%; width: 0; background: #ffb547; }
+#name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#time { color: #8d93a3; margin: 0 30px; }

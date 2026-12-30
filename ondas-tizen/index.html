@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>Ondas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><span class="logo">◉ Ondas</span><button data-tab="m">Música</button><button data-tab="v">Videos</button><button data-do="scan">Buscar de nuevo</button></header>
+<main id="library"></main>
+<section id="now" hidden>
+  <div class="song"><div id="art" class="art">♪</div><h1 id="title"></h1></div>
+  <div id="words"></div>
+</section>
+<video id="player"></video>
+<footer id="bar" hidden>
+  <div class="progress"><i id="progress"></i></div>
+  <span id="name"></span><span id="time"></span>
+  <button data-do="prev">⏮</button><button data-do="toggle" id="toggle">▶</button><button data-do="next">⏭</button><button data-do="open">Ahora suena</button>
+</footer>
+<script src="lyrics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

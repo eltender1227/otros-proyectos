@@ -1,0 +1,197 @@
+var AUDIO = /\.(mp3|m4a|aac|flac|ogg|wav)$/i, VIDEO = /\.(mp4|mkv|webm|mov|avi)$/i;
+var all = [], list = [], queue = [], index = -1, tab = 'm', lyrics = null, line = -2;
+var $ = function (s) { return document.querySelector(s); };
+var player = $('#player');
+
+// ---------- archivos (memoria USB y carpetas de la tele) ----------
+function scan() {
+  all = [];
+  show('Buscando…');
+  if (!window.tizen) return show('Abre esta app en una tele Samsung.');
+  tizen.filesystem.listStorages(function (storages) {
+    var roots = storages.filter(function (s) { return s.type === 'EXTERNAL' && s.state === 'MOUNTED'; })
+      .map(function (s) { return s.label; }).concat(['music', 'videos']);
+    var pending = 0;
+    function done() { if (--pending === 0) finish(); }
+    function walk(dir, depth) {
+      pending++;
+      dir.listFiles(function (files) {
+        var lrc = {};
+        files.forEach(function (f) { if (/\.lrc$/i.test(f.name)) lrc[f.name.slice(0, -4).toLowerCase()] = f.toURI(); });
+        files.forEach(function (f) {
+          if (f.name.charAt(0) === '.') return;
+          if (f.isDirectory) { if (depth < 6) walk(f, depth + 1); return; }
+          var kind = AUDIO.test(f.name) ? 'm' : VIDEO.test(f.name) ? 'v' : '';
+          var title = f.name.replace(/\.[^.]+$/, '');
+          if (kind) all.push({ kind: kind, title: title, uri: f.toURI(), lrc: lrc[title.toLowerCase()] });
+        });
+        done();
+      }, done);
+    }
+    pending++;
+    roots.forEach(function (root) {
+      pending++;
+      tizen.filesystem.resolve(root, function (dir) { walk(dir, 0); done(); }, done, 'r');
+    });
+    done();
+  }, function (e) { show('No pude leer el almacenamiento: ' + e.message); });
+}
+function finish() {
+  all.sort(function (a, b) { return a.title.localeCompare(b.title); });
+  show();
+}
+
+// ---------- biblioteca ----------
+function paint(el, t) {
+  var hue = 0;
+  for (var i = 0; i < t.title.length; i++) hue = (hue * 31 + t.title.charCodeAt(i)) % 360;
+  el.style.background = 'linear-gradient(140deg,hsl(' + hue + ',65%,52%),hsl(' + (hue + 60) % 360 + ',55%,24%))';
+  el.textContent = t.kind === 'v' ? '▶' : '♪';
+}
+function show(message) {
+  var box = $('#library');
+  box.textContent = '';
+  list = all.filter(function (t) { return t.kind === tab; });
+  if (message || !list.length) {
+    var p = document.createElement('p');
+    p.textContent = message || 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».';
+    box.appendChild(p);
+  } else list.forEach(function (t, i) {
+    var b = document.createElement('button');
+    b.className = 'card';
+    b.setAttribute('data-play', i);
+    b.innerHTML = '<div class="art"></div><b></b><small></small>';
+    paint(b.children[0], t);
+    b.children[1].textContent = t.title;
+    b.children[2].textContent = tab === 'v' ? 'Video' : 'Música';
+    box.appendChild(b);
+  });
+  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+    b.className = b.getAttribute('data-tab') === tab ? 'on' : '';
+  });
+}
+
+// ---------- reproducción ----------
+function play(i) {
+  index = (i + queue.length) % queue.length;
+  var t = queue[index];
+  player.src = t.uri;
+  player.play();
+  $('#bar').hidden = false;
+  $('#name').textContent = $('#title').textContent = t.title;
+  paint($('#art'), t);
+  document.body.className = t.kind === 'v' ? 'video' : '';
+  if (t.kind === 'm') loadLyrics(t);
+  open(true);
+}
+function open(yes) {
+  $('#now').hidden = !yes;
+  $('#library').hidden = yes;
+  $('header').hidden = yes;
+  if (!yes && queue[index].kind === 'v') { player.pause(); document.body.className = ''; }
+  if (yes && queue[index].kind === 'v') document.body.className = 'video';
+  (yes ? $('#toggle') : $('[data-tab="' + tab + '"]')).focus();
+  if (yes) draw(line);
+}
+function toggle() { if (player.paused) player.play(); else player.pause(); }
+function seek(s) { player.currentTime = Math.max(0, player.currentTime + s); }
+
+// ---------- letra ----------
+function get(uri, type, ok, fail) {
+  var x = new XMLHttpRequest();
+  x.open('GET', uri);
+  x.responseType = type;
+  x.onload = function () { ok(x.response); };
+  x.onerror = fail;
+  x.send();
+}
+function loadLyrics(t) {
+  lyrics = null;
+  line = -2;
+  $('#words').textContent = 'Buscando la letra…';
+  function use(raw) {
+    if (queue[index] !== t) return;
+    if (!raw || !raw.trim()) { $('#words').textContent = 'Esta canción no trae letra.'; return; }
+    lyrics = Lyrics.parse(raw);
+    $('#words').textContent = '';
+    lyrics.lines.forEach(function (l) {
+      var d = document.createElement('div');
+      d.textContent = l.text || ' ';
+      $('#words').appendChild(d);
+    });
+    draw(Lyrics.indexAt(lyrics, player.currentTime * 1000));
+  }
+  function embedded() { get(t.uri, 'arraybuffer', function (b) { use(b && Lyrics.fromAudio(b)); }, function () { use(null); }); }
+  if (t.lrc) get(t.lrc, 'text', function (raw) { if (raw) use(raw); else embedded(); }, embedded);
+  else embedded();
+}
+function draw(i) {
+  line = i;
+  if (!lyrics) return;
+  var rows = $('#words').children;
+  for (var n = 0; n < rows.length; n++) rows[n].className = n === i ? 'on' : '';
+  if (rows[i]) $('#words').scrollTop = rows[i].offsetTop - $('#words').clientHeight / 3;
+}
+
+function clock(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+player.ontimeupdate = function () {
+  $('#time').textContent = clock(player.currentTime) + ' / ' + clock(player.duration);
+  $('#progress').style.width = (player.duration ? player.currentTime / player.duration * 100 : 0) + '%';
+  if (lyrics) { var i = Lyrics.indexAt(lyrics, player.currentTime * 1000); if (i !== line) draw(i); }
+};
+player.onplay = player.onpause = function () { $('#toggle').textContent = player.paused ? '▶' : '⏸'; };
+player.onended = function () { play(index + 1); };
+player.onerror = function () { $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
+
+// ---------- control remoto ----------
+document.addEventListener('click', function (e) {
+  var b = e.target;
+  while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+  if (!b) return;
+  var d = b.getAttribute('data-do'), t = b.getAttribute('data-tab'), p = b.getAttribute('data-play');
+  if (t) { tab = t; show(); }
+  else if (p !== null) { queue = list.slice(); play(+p); }
+  else if (d === 'scan') scan();
+  else if (d === 'toggle') toggle();
+  else if (d === 'prev') play(index - 1);
+  else if (d === 'next') play(index + 1);
+  else if (d === 'open') open(true);
+});
+function visible() {
+  return [].filter.call(document.querySelectorAll('button'), function (b) { return b.getClientRects().length; });
+}
+function move(dx, dy) {
+  var from = document.activeElement, buttons = visible(), best = null, score = Infinity;
+  if (buttons.indexOf(from) < 0) { if (buttons[0]) buttons[0].focus(); return; }
+  var a = from.getBoundingClientRect();
+  buttons.forEach(function (b) {
+    if (b === from) return;
+    var r = b.getBoundingClientRect();
+    var x = r.left + r.width / 2 - a.left - a.width / 2, y = r.top + r.height / 2 - a.top - a.height / 2;
+    var ahead = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx);
+    if (ahead > 1 && ahead + side * 3 < score) { score = ahead + side * 3; best = b; }
+  });
+  if (best) { best.focus(); if (best.className === 'card') best.scrollIntoView(false); }
+}
+var KEYS = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] };
+document.addEventListener('keydown', function (e) {
+  var k = e.keyCode, playing = index >= 0;
+  if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
+  else if (k === 10009 || k === 27) { // Atrás
+    if (!$('#now').hidden) open(false);
+    else if (window.tizen) tizen.application.getCurrentApplication().exit();
+  }
+  else if (playing && (k === 10252 || k === 415 && player.paused || k === 19 && !player.paused)) toggle();
+  else if (playing && k === 413) { player.pause(); player.currentTime = 0; }
+  else if (playing && k === 10233) play(index + 1);
+  else if (playing && k === 10232) play(index - 1);
+  else if (playing && k === 417) seek(10);
+  else if (playing && k === 412) seek(-10);
+});
+if (window.tizen) ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
+  'MediaTrackNext', 'MediaTrackPrevious'].forEach(function (name) {
+    try { tizen.tvinputdevice.registerKey(name); } catch (e) { /* ese control no tiene la tecla */ }
+  });
+show();
+scan();
+$('[data-tab="m"]').focus();

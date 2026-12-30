@@ -1,0 +1,25 @@
+# Ondas para Tizen (teles Samsung)
+
+Versión de prueba 0.1. **No se ha probado en una tele.**
+
+Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
+(archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
+
+## Instalar
+
+Samsung solo instala apps firmadas con un certificado tuyo, así que hay que firmarla en tu PC:
+
+1. Instala Tizen Studio con las extensiones de TV y de certificados Samsung.
+2. En la tele: Apps, teclea 12345, activa el modo desarrollador y pon la IP de tu PC. Reinicia la tele.
+3. En Certificate Manager crea un certificado **Samsung** (pide tu cuenta Samsung) con la tele conectada.
+4. Desde esta carpeta:
+
+```
+sdb connect IP_DE_LA_TELE
+tizen package -t wgt -s TU_PERFIL -- .
+tizen install -n Ondas.wgt -t NOMBRE_DE_LA_TELE
+```
+
+## Probar el lector de letras
+
+`node pruebas/lyrics.test.js [archivos.mp3 archivos.m4a]`
