@@ -19,13 +19,25 @@ chown -R 0:0 "$root/opt/sonara"; chmod -R go-w "$root/opt/sonara"; chmod 4755 "$
 cp -r --no-preserve=ownership "$aqui/archivos"/. "$root/"
 echo sonara > "$root/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 sonara\n' > "$root/etc/hosts"
 : > "$root/etc/machine-id"
-# controladores de servidores y de equipos que no son PC: no hacen falta para un reproductor
-cd "$root/usr/lib/firmware"
-rm -rf nvidia mellanox qcom qed netronome dpaa2 cxgb4 cxgb3 bnx2x liquidio asihpi phanfw* intel/{ipu,qat,vpu,ice,avs}* amlogic arm meson mediatek/mt8* mediatek/sof* imx nxp ti-connectivity ath11k/{IPQ,QCN,WCN6750}* ath12k/QCN* vxge ql2* qlogic
-cd "$base"
 dentro() { chroot "$root" "$@"; }
 trap 'umount -q "$root"/{sys,proc,dev} 2>/dev/null || true' EXIT
 mount --bind /dev "$root/dev"; mount -t proc proc "$root/proc"; mount -t sysfs sys "$root/sys"
+# controladores de servidores y de equipos que no son PC: no hacen falta para un reproductor
+cd "$root/usr/lib/firmware"
+rm -rf nvidia mellanox qcom qed netronome dpaa2 cxgb4 cxgb3 bnx2x liquidio asihpi phanfw* intel/{ipu,qat,vpu,ice,avs}* amlogic arm meson mediatek/mt8* mediatek/sof* imx nxp ti-connectivity ath11k/{IPQ,QCN,WCN6750}* ath12k/QCN* vxge ql2* qlogic
+rm -rf mrvl/prestera
+# Wi-Fi de Intel: de cada tarjeta, las dos versiones más nuevas
+( cd intel/iwlwifi; ls *.ucode.zst | sed -E 's/-c?[0-9]+\.ucode\.zst$//' | sort -u | while read -r card; do
+    ls | grep -E "^$card-c?[0-9]+\.ucode\.zst$" | sort -V | head -n -2 | xargs -r rm -f; done )
+find -L . -type l -delete # enlaces a lo que se quitó
+# módulos de redes de servidor, almacenamiento de empresa y sistemas de archivos que no se usan
+for k in "$root"/usr/lib/modules/*/; do ( cd "$k/kernel"
+  rm -rf drivers/{infiniband,staging,iio,comedi,isdn,atm,scsi/{lpfc,qla2xxx,qla4xxx,bfa,be2iscsi,bnx2i,bnx2fc,qedf,qedi,mpi3mr,megaraid,smartpqi,elx},media/{pci,platform},accel,fpga,most,ntb} \
+    drivers/net/ethernet/{mellanox,chelsio,qlogic,netronome,cavium,emulex,brocade,sfc,pensando,fungible,microsoft,amazon,google,huawei,marvell/prestera,marvell/octeon*} \
+    fs/{ocfs2,gfs2,ceph,btrfs,xfs,jfs,reiserfs,bcachefs,afs,orangefs,f2fs,nilfs2,ubifs,coda,dlm} net/{sctp,tipc,rds,openvswitch,ceph,batman-adv} )
+  dentro depmod "$(basename "$k")"
+done
+cd "$base"
 dentro id sonara > /dev/null 2>&1 || dentro useradd -m -s /usr/sbin/nologin -G audio,video,input,render sonara
 dentro passwd -l root > /dev/null
 mkdir -p "$root/home/sonara/"{Música,Videos,.config} "$root/media"
@@ -36,9 +48,12 @@ dentro systemctl -q disable hostapd.service 2>/dev/null || true
 dentro systemctl -q mask hostapd.service getty@tty1.service NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer
 dentro systemctl -q set-default graphical.target
 dentro plymouth-set-default-theme sonara 2>/dev/null || dentro update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/sonara/sonara.plymouth 200 > /dev/null
-echo FRAMEBUFFER=y > "$root/etc/initramfs-tools/conf.d/splash"
+# al encender solo hace falta leer el disco (SATA, NVMe, USB, tarjeta o virtual), el teclado y la pantalla básica
+printf 'MODULES=list\nFSTYPE=ext4\n' > "$root/etc/initramfs-tools/conf.d/sonara"; rm -f "$root/etc/initramfs-tools/conf.d/splash"
+printf '%s\n' ahci ata_piix ata_generic pata_acpi nvme vmd sd_mod usb_storage uas xhci_pci ehci_pci ohci_pci uhci_hcd sdhci_pci sdhci_acpi mmc_block \
+  virtio_pci virtio_blk virtio_scsi mptspi ext4 usbhid hid_generic bochs vmwgfx virtio_gpu > "$root/etc/initramfs-tools/modules"
 dentro update-initramfs -u
-rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/apt/*.bin "$root"/usr/share/icons/{Adwaita,hicolor}/*x* "$root"/etc/resolv.conf
+rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/apt/*.bin "$root"/usr/share/icons/{Humanity*,ubuntu-mono*} "$root"/usr/share/icons/Adwaita/*x* "$root"/boot/System.map-* "$root"/etc/resolv.conf
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 umount "$root"/{sys,proc,dev}
 

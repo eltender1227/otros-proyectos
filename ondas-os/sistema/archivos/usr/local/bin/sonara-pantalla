@@ -4,4 +4,5 @@ xset s off -dpms
 xsetroot -solid '#0d0f14' -cursor_name left_ptr
 pulseaudio --start --exit-idle-time=-1
 openbox --config-file /etc/sonara/openbox.xml &
+export GTK_THEME=Adwaita:dark
 exec /opt/sonara/sonara --disable-background-networking --disable-component-update --password-store=basic

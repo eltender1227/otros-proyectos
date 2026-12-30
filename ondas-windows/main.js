@@ -68,7 +68,7 @@ function open() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('before-input-event', (e, key) => {
-    if (key.type === 'keyDown' && key.key === 'F11' && !system.window.kiosk) win.setFullScreen(!win.isFullScreen());
+    if (key.type === 'keyDown' && key.key === 'F11' && !system.fixed) win.setFullScreen(!win.isFullScreen());
   });
   system.start(win);
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));

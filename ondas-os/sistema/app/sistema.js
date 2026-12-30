@@ -44,10 +44,12 @@ ipcMain.handle('os-power', (e, what) => {
 });
 
 module.exports = {
-  window: { kiosk: true, fullscreen: true, frame: false, show: false },
+  fixed: true, // siempre a pantalla completa
+  window: { frame: false, show: false },
   folders: ['/media'],
   start(win) {
-    win.once('ready-to-show', () => win.show()); // sin destello blanco al abrir
+    // se muestra ya dibujada: pedir pantalla completa antes la enseña en blanco
+    win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });
     // al poner o quitar una memoria se busca de nuevo
     let wait;
     try {

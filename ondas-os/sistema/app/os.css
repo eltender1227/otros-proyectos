@@ -14,7 +14,7 @@ body[data-setup] > #setup { display: flex; width: 1920px; height: 1000px; flex-d
 #setup.hola p { font-size: 40px; animation: appear 1s ease 1.7s both; }
 .marca { animation: llega 1.2s cubic-bezier(.2, 1.4, .4, 1) both; }
 .marca svg { width: 330px; height: 330px; }
-@keyframes llega { from { opacity: 0; transform: scale(.4) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes llega { from { opacity: 0; transform: scale(.4) translateY(60px); } to { opacity: 1; transform: none; } }
 .redes { width: 1240px; max-height: 420px; overflow-y: auto; margin-bottom: 10px; color: #8d93a3; font-size: 32px; }
 #setup .red { width: 590px; margin: 8px 12px; padding: 16px 26px; text-align: left; color: #f2f1ec; }
 .red b, .red small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
