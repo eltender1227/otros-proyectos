@@ -1,0 +1,11 @@
+{
+  "name": "sonara",
+  "productName": "Sonara",
+  "version": "0.1.0",
+  "description": "Sonara, reproductor de música y video",
+  "author": "ELTENDER1227",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "ui": "node build.js", "start": "node build.js && electron .", "build": "node build.js --win" },
+  "devDependencies": { "@electron/packager": "20.3.1", "electron": "45.8.3" }
+}

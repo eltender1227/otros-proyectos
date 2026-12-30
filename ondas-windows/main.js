@@ -1,0 +1,60 @@
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const MEDIA = /\.(mp3|m4a|aac|flac|ogg|wav|mp4|mkv|webm|mov|avi|lrc)$/i;
+let win;
+
+// ---------- carpetas: Música y Videos de Windows, más las que elija la persona ----------
+const saved = () => path.join(app.getPath('userData'), 'carpetas.json');
+function chosen() {
+  try { return JSON.parse(fs.readFileSync(saved(), 'utf8')); } catch (e) { return []; }
+}
+function keep(list) { fs.writeFileSync(saved(), JSON.stringify(list)); }
+
+async function walk(dir, depth, found) {
+  let entries;
+  try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) { return; }
+  const files = entries.filter(e => e.isFile() && MEDIA.test(e.name) && e.name[0] !== '.');
+  if (files.length) found.set(dir, files.map(f => ({ name: f.name, url: pathToFileURL(path.join(dir, f.name)).href })));
+  if (depth < 6) for (const e of entries) if (e.isDirectory() && e.name[0] !== '.') await walk(path.join(dir, e.name), depth + 1, found);
+}
+
+// La ventana no puede pedir una ruta cualquiera: solo estas acciones
+ipcMain.handle('scan', async () => {
+  const found = new Map(); // por carpeta, para no repetir si una está dentro de otra
+  for (const dir of [app.getPath('music'), app.getPath('videos'), ...chosen()]) await walk(dir, 0, found);
+  return [...found.values()];
+});
+ipcMain.handle('folders', () => chosen());
+ipcMain.handle('add', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Elige una carpeta con música o videos', properties: ['openDirectory'] });
+  if (r.canceled) return false;
+  keep([...new Set([...chosen(), ...r.filePaths])]);
+  return true;
+});
+// solo la saca de la lista: no toca los archivos
+ipcMain.handle('remove', (e, dir) => keep(chosen().filter(d => d !== dir)));
+
+function open() {
+  win = new BrowserWindow({
+    width: 1280, height: 760, minWidth: 720, minHeight: 440, backgroundColor: '#0d0f14', title: 'Sonara',
+    icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false, spellcheck: false }
+  });
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.webContents.on('before-input-event', (e, key) => {
+    if (key.type === 'keyDown' && key.key === 'F11') win.setFullScreen(!win.isFullScreen());
+  });
+  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
+  app.whenReady().then(open);
+  app.on('window-all-closed', () => app.quit());
+}
