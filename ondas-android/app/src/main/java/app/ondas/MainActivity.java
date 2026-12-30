@@ -69,7 +69,13 @@ public class MainActivity extends Activity {
         if (!Ui.tv(this)) header.addView(Ui.withIcon(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))), R.drawable.ic_phone));
         HorizontalScrollView tabs = new HorizontalScrollView(this);
         tabs.addView(header);
-        root.addView(tabs);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(tabs, new LinearLayout.LayoutParams(0, -2, 1));
+        // fuera de lo que se desliza, para que siempre esté a la vista
+        top.addView(Ui.iconButton(this, R.drawable.ic_settings, "Configuración",
+                v -> startActivity(new Intent(this, SettingsActivity.class))));
+        root.addView(top);
 
         empty = Ui.text(this, 16, Ui.DIM);
         empty.setPadding(0, Ui.dp(this, 24), 0, 0);

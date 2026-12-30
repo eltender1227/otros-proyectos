@@ -79,6 +79,7 @@ function show(message) {
 // ---------- música del celular ----------
 function phone(yes) {
   $('#phone').hidden = !yes;
+  $('#settings').hidden = true;
   $('#library').hidden = yes;
   $('#status').textContent = '';
   if (yes) { pick('ip'); $('[data-key="1"]').focus(); }
@@ -162,36 +163,35 @@ function showWords() {
   $('#showwords').className = on ? 'on' : '';
   $('#words').className = has && on ? '' : 'off'; // el CSS desliza la carátula y desvanece la letra
   line = -2;
-  var timed = has && on && !!lyrics && lyrics.synced;
-  $('#showsync').hidden = !timed;
-  if (!timed) $('#sync').hidden = true;
-  showOffset();
 }
 
-// ---------- letra: sincronizar ----------
-// Cada canción guarda su ajuste en milisegundos; positivo = la letra sale antes.
+// ---------- configuración: sincronizar la letra ----------
+// En milisegundos; positivo = la letra sale antes.
 var offset = 0;
-function offsets() {
-  try { return JSON.parse(localStorage.sync || '{}'); } catch (e) { return {}; }
-}
-function songKey(t) { return t.title + '|' + (t.artist || ''); }
+try { offset = parseInt(localStorage.offset, 10) || 0; } catch (e) { /* sin almacenamiento */ }
 function setOffset(ms) {
-  var saved = offsets();
   offset = Math.max(-30000, Math.min(30000, ms));
-  if (offset) saved[songKey(queue[index])] = offset; else delete saved[songKey(queue[index])];
-  try { localStorage.sync = JSON.stringify(saved); } catch (e) { /* sin espacio */ }
+  try { localStorage.offset = offset; } catch (e) { /* sin espacio */ }
   showOffset();
-  draw(Lyrics.indexAt(lyrics, player.currentTime * 1000 + offset));
+  if (lyrics) draw(Lyrics.indexAt(lyrics, player.currentTime * 1000 + offset));
 }
 function showOffset() {
-  $('#offset').textContent = offset ? 'Letra ' + (offset > 0 ? 'adelantada ' : 'atrasada ')
-    + String(Math.abs(offset) / 1000).replace('.', ',') + ' s' : 'Letra sin ajuste';
-  $('#showsync').className = $('#sync').hidden ? '' : 'on';
+  $('#offset').textContent = offset ? (offset > 0 ? 'Adelantada ' : 'Atrasada ')
+    + String(Math.abs(offset) / 1000).replace('.', ',') + ' s' : 'Sin ajuste';
 }
-function openSync(yes) {
-  $('#sync').hidden = !yes;
+// la línea que va sonando, para ajustar de oído
+function showLine() {
+  var on = $('#words .on');
+  $('#syncline').textContent = lyrics && lyrics.synced ? (on ? on.textContent : '')
+    : 'Pon una canción con letra y vuelve aquí: verás la línea que va sonando.';
+}
+function settings(yes) {
+  if (yes) phone(false);
+  $('#settings').hidden = !yes;
+  $('#library').hidden = yes;
   showOffset();
-  (yes ? $('[data-do="sooner"]') : $('#showsync')).focus();
+  showLine();
+  $(yes ? '[data-do="sooner"]' : '[data-do="settings"]').focus();
 }
 
 // ---------- playlist ----------
@@ -240,6 +240,7 @@ function open(yes) {
   $('#library').hidden = yes;
   $('header').hidden = yes;
   $('#phone').hidden = true;
+  $('#settings').hidden = true;
   if (!yes && queue[index].kind === 'v') { player.pause(); document.body.className = ''; }
   if (yes && queue[index].kind === 'v') document.body.className = 'video';
   wake();
@@ -265,7 +266,6 @@ function get(uri, type, ok, fail) {
 function loadLyrics(t) {
   lyrics = null;
   line = -2;
-  offset = offsets()[songKey(t)] || 0;
   $('#words').textContent = '';
   function use(raw) {
     if (queue[index] !== t) return;
@@ -286,9 +286,10 @@ function loadLyrics(t) {
 }
 function draw(i) {
   line = i;
-  if (!lyrics) return;
+  if (!lyrics) return showLine();
   var rows = $('#words').children;
   for (var n = 0; n < rows.length; n++) rows[n].className = n === i ? 'on' : '';
+  showLine();
   if (rows[i]) $('#words').scrollTop = rows[i].offsetTop - $('#words').clientHeight / 3;
 }
 
@@ -342,6 +343,10 @@ document.addEventListener('click', function (e) {
   var f = b.getAttribute('data-field'), k = b.getAttribute('data-key');
   if (t) { tab = t; phone(false); show(); }
   else if (d === 'phone') phone(true);
+  else if (d === 'settings') settings(true);
+  else if (d === 'sooner') setOffset(offset + 250);
+  else if (d === 'later') setOffset(offset - 250);
+  else if (d === 'zero') setOffset(0);
   else if (f) pick(f);
   else if (k === 'Conectar') connect();
   else if (k) type(k);
@@ -359,10 +364,6 @@ document.addEventListener('click', function (e) {
     try { localStorage.words = wantsWords() ? 'no' : 'si'; } catch (e) { /* sin espacio */ }
     showWords();
   }
-  else if (d === 'sync') openSync($('#sync').hidden);
-  else if (d === 'sooner') setOffset(offset + 250);
-  else if (d === 'later') setOffset(offset - 250);
-  else if (d === 'zero') setOffset(0);
   else if (d === 'back') seek(-15);
   else if (d === 'forward') seek(15);
   else if (d === 'repeat') { repeat = !repeat; b.className = repeat ? 'on' : ''; }
@@ -394,9 +395,9 @@ document.addEventListener('keydown', function (e) {
   else if ((k === 37 || k === 39) && document.activeElement.getAttribute('data-do') === 'bar') { e.preventDefault(); seek(k === 37 ? -15 : 15); }
   else if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
   else if (k === 10009 || k === 27) { // Atrás
-    if (!$('#now').hidden && !$('#sync').hidden) openSync(false);
-    else if (!$('#now').hidden) open(false);
+    if (!$('#now').hidden) open(false);
     else if (!$('#phone').hidden) phone(false);
+    else if (!$('#settings').hidden) settings(false);
     else if (window.tizen) tizen.application.getCurrentApplication().exit();
   }
   else if (playing && (k === 10252 || k === 415 && player.paused || k === 19 && !player.paused)) toggle();

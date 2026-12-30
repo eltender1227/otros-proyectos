@@ -29,6 +29,7 @@
         <activity android:name=".VideoActivity" android:configChanges="orientation|screenSize|keyboardHidden" />
         <service android:name=".PlayerService" android:foregroundServiceType="mediaPlayback" android:exported="false" />
         <activity android:name=".ShareActivity" />
+        <activity android:name=".SettingsActivity" />
         <service android:name=".ShareService" android:foregroundServiceType="dataSync" android:exported="false" />
     </application>
 </manifest>
