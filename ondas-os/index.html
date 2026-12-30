@@ -60,7 +60,7 @@ const views = {
   DVD: () => `<h1>DVD</h1>${grid(media.filter(m=>m.k==='d'))}<h2>Disco</h2>${rows([['Elegir capítulo','12 capítulos'],['Audio y subtítulos','Español'],['Expulsar disco','']])}`,
   USB: () => `<h1>USB</h1>${rows([['Carpeta Música','128 canciones'],['Carpeta Videos','14 videos'],['Expulsar memoria','Seguro para sacar']])}`,
   Recibir: () => `<h1>Recibir música</h1><p>Con el celular o la PC en el mismo Wi-Fi, abre <b>http://ondas.local</b> y escribe el código <b>4821</b>.</p><h2>Recibido (ejemplo)</h2>${rows([['cancion-nueva.mp3','Guardada en Música'],['album.zip','12 canciones']])}`,
-  Ajustes: () => `<h1>Ajustes</h1>${rows([['Sonido','HDMI'],['Pantalla','1920 × 1080'],['Wi-Fi','Sin conectar'],['Apagar','']])}`,
+  Ajustes: () => `<h1>Ajustes</h1>${rows([['Sonido','HDMI'],['Pantalla','1920 × 1080'],['Wi-Fi','Sin conectar'],['Controles Bluetooth','Emparejar'],['Apagar','']])}`,
 };
 function controls(){
   return `<button class="ctl" data-do="prev" aria-label="Anterior">⏮</button><button class="ctl" data-do="toggle" aria-label="Reproducir o pausar">${playing?'⏸':'▶'}</button><button class="ctl" data-do="next" aria-label="Siguiente">⏭</button>`;
@@ -97,7 +97,8 @@ document.addEventListener('click', e=>{
   }
 });
 document.addEventListener('keydown', e=>{
-  if(e.key===' '){e.preventDefault();playing=!playing;render();return}
+  if(e.key===' '||e.key==='MediaPlayPause'){e.preventDefault();playing=!playing;render();return}
+  if(e.key==='Enter' && !e.isTrusted){document.activeElement.click();return}
   if(e.key==='Escape'){ if(full){full=false;render('#open')} else {tab='Inicio';render('[data-tab="Inicio"]')} return }
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir) return;
@@ -122,6 +123,18 @@ setInterval(()=>{
   if(full) $('#prog').innerHTML=progress();
   $('#mini small').textContent=`${media[cur].a} · ${fmt(pos)}`;
 },1000);
+// Mando de juego: A elegir, B volver, Start pausa, cruceta moverse
+const pad={0:'Enter',1:'Escape',9:' ',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
+const held={};
+(function poll(){
+  const g=[...(navigator.getGamepads?.()||[])].find(Boolean);
+  for(const i in pad){
+    const down=!!g?.buttons[i]?.pressed;
+    if(down && !held[i]) document.dispatchEvent(new KeyboardEvent('keydown',{key:pad[i],cancelable:true}));
+    held[i]=down;
+  }
+  requestAnimationFrame(poll);
+})();
 render('[data-tab="Inicio"]');
 </script>
 </html>

@@ -32,6 +32,15 @@ Todo se maneja con pocas teclas, así sirve con teclado o mando.
 
 El ratón y el dedo también funcionan.
 
+### Bluetooth
+
+Se emparejan desde Ajustes (con BlueZ, el Bluetooth de Linux).
+
+| Control | Cómo responde |
+|---|---|
+| Teclado o control remoto | Envían teclas: flechas, Enter, Esc y reproducir/pausa |
+| Mando de juego | Cruceta para moverse, A elegir, B volver, Start pausa |
+
 ## Cómo va a funcionar (propuesta)
 
 1. **Base:** kernel Linux (decidido) con lo mínimo alrededor: arranque, drivers, sonido, video y esta interfaz. No escribimos un kernel propio.
