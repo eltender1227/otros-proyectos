@@ -267,11 +267,18 @@ player.ontimeupdate = function () {
   $('#progress').style.width = (player.duration ? player.currentTime / player.duration * 100 : 0) + '%';
   if (lyrics) { var i = Lyrics.indexAt(lyrics, player.currentTime * 1000); if (i !== line) draw(i); }
 };
-player.onplay = player.onpause = function () { $('#waves').className = player.paused ? '' : 'on'; $('#toggle').innerHTML = icon(player.paused ? 'play' : 'pause'); };
+player.onplay = player.onpause = function () { waves(!player.paused); $('#toggle').innerHTML = icon(player.paused ? 'play' : 'pause'); };
 player.onended = function () { if (repeat) { player.currentTime = 0; start(); } else play(index + 1); };
 player.onerror = function () { if (queue[index]) $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
 
 // ---------- ondas: barras que se mueven mientras suena ----------
+// Al pausar siguen moviéndose mientras bajan; ya abajo, se detienen.
+var settle;
+function waves(on) {
+  clearTimeout(settle);
+  $('#waves').className = on ? 'on' : '';
+  if (!on) settle = setTimeout(function () { $('#waves').className = 'still'; }, 1000);
+}
 for (var w = 0; w < 64; w++) {
   var wave = document.createElement('i');
   wave.style.animationDuration = (0.35 + (w * 7 % 11) / 20) + 's';

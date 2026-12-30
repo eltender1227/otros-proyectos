@@ -40,10 +40,10 @@ footer { position: fixed; left: 0; bottom: 0; width: 1920px; height: 160px; back
 #keys { width: 600px; margin: 0 auto; }
 #keys button { height: 84px; }
 .logo .mark { width: 52px; height: 52px; }
-#waves { position: absolute; left: 0; top: 210px; width: 100%; height: 500px; display: flex; align-items: center; justify-content: center; opacity: .3; }
-#waves i { display: block; width: 14px; height: 100%; margin: 0 8px; border-radius: 7px; background: currentColor; transform: scaleY(.04); animation: wave .5s ease-in-out infinite alternate; animation-play-state: paused; }
-#waves.on i { animation-play-state: running; }
-#waves:not(.on) i { animation-name: none; }
+#waves { position: absolute; left: 0; top: 210px; width: 100%; height: 500px; display: flex; align-items: center; justify-content: center; opacity: .3; transform: scaleY(.04); transition: transform .9s ease; }
+#waves.on { transform: scaleY(1); }
+#waves i { display: block; width: 14px; height: 100%; margin: 0 8px; border-radius: 7px; background: currentColor; transform: scaleY(.04); animation: wave .5s ease-in-out infinite alternate; }
+#waves.still i { animation-play-state: paused; }
 @keyframes wave { from { transform: scaleY(.08); } to { transform: scaleY(1); } }
 footer { transition: transform .4s; }
 html.quiet footer { transform: translateY(140px); }
