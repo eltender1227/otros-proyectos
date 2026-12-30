@@ -1,4 +1,4 @@
-# Sonara OS (nombre provisional)
+# Sonara Box (nombre provisional)
 
 Un sistema operativo que es un reproductor multimedia: se enciende y ya estás en el reproductor. Sin escritorio ni ventanas.
 
