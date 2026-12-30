@@ -1,6 +1,6 @@
 # Sonara TV para Tizen (teles Samsung)
 
-Versión de prueba 0.21. **No se ha probado en una tele.**
+Versión de prueba 0.22. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
@@ -8,7 +8,7 @@ Muestra la carátula incrustada en MP3, M4A y FLAC; si la canción no trae, qued
 
 ## Música del celular
 
-En el celular (app Sonara para Android): **A la tele** → **Compartir mi música**. En la tele: **Del celular**, escribe la dirección y el código. Suena desde el celular, sin copiarse a la tele.
+En el celular (app Sonara para Android): **A la tele** → **Compartir mi música**. En la tele: **Del celular**, escribe la dirección y el código. Las canciones salen en esa misma sección. Suena desde el celular, sin copiarse a la tele.
 
 ## Instalar
 

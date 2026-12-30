@@ -1,5 +1,6 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const fs = require('fs');
+const { extract } = require('./extract.js');
 const path = require('path');
 const { pathToFileURL, fileURLToPath } = require('url');
 
@@ -39,6 +40,10 @@ ipcMain.handle('read', async (e, url, from, count) => {
     return buffer.subarray(0, bytesRead);
   } finally { await file.close(); }
 });
+// copiar canciones del celular a Música\Sonara
+const extracted = () => path.join(app.getPath('music'), 'Sonara');
+ipcMain.handle('extract', (e, song) => extract(song, extracted()).catch(() => 'error'));
+ipcMain.handle('openExtracted', () => { fs.mkdirSync(extracted(), { recursive: true }); return shell.openPath(extracted()); });
 ipcMain.handle('folders', () => chosen());
 ipcMain.handle('add', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Elige una carpeta con música o videos', properties: ['openDirectory'] });

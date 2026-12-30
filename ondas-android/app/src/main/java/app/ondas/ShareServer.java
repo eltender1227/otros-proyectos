@@ -14,8 +14,8 @@ import java.util.concurrent.Executors;
 /** Servidor HTTP mínimo para que la tele lea la música del celular. Sin dependencias de Android. */
 final class ShareServer {
     static final class Song {
-        final String title, artist;
-        Song(String title, String artist) { this.title = title; this.artist = artist; }
+        final String title, artist, file;
+        Song(String title, String artist, String file) { this.title = title; this.artist = artist; this.file = file; }
     }
 
     static final class Content {
@@ -35,7 +35,8 @@ final class ShareServer {
     private final Source source;
     private final String code;
     private final ServerSocket socket;
-    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    // una canción en pausa deja su conexión ocupada: tienen que sobrar
+    private final ExecutorService pool = Executors.newFixedThreadPool(16);
     private int failures;
 
     ShareServer(Source source, String code, int port) throws IOException {
@@ -107,7 +108,8 @@ final class ShareServer {
         StringBuilder b = new StringBuilder("[");
         for (Song s : source.songs()) {
             if (b.length() > 1) b.append(',');
-            b.append("{\"title\":").append(json(s.title)).append(",\"artist\":").append(json(s.artist)).append('}');
+            b.append("{\"title\":").append(json(s.title)).append(",\"artist\":").append(json(s.artist))
+                    .append(",\"file\":").append(json(s.file)).append('}');
         }
         byte[] body = b.append(']').toString().getBytes("UTF-8");
         head(out, "200 OK", "Content-Type: application/json; charset=utf-8\r\n", body.length);

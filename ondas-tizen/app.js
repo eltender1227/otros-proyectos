@@ -7,7 +7,7 @@ var player = $('#player');
 // ---------- archivos (memoria USB y carpetas de la tele) ----------
 function scan() {
   all = [];
-  show('Buscando…');
+  if (tab !== 'c') show('Buscando…');
   if (!window.tizen) return show('Abre esta app en una tele Samsung.');
   tizen.filesystem.listStorages(function (storages) {
     var roots = storages.filter(function (s) { return s.type === 'EXTERNAL' && s.state === 'MOUNTED'; })
@@ -39,7 +39,7 @@ function scan() {
 }
 function finish() {
   all.sort(function (a, b) { return a.title.localeCompare(b.title); });
-  show();
+  if (tab !== 'c') show(); // lo del celular no cambia
 }
 
 // ---------- biblioteca ----------
@@ -74,11 +74,12 @@ function show(message) {
   var box = $('#library');
   box.textContent = '';
   if (seen) seen.disconnect();
-  list = tab !== 'p' ? all.concat(remote).filter(function (t) { return t.kind === tab; })
+  if (tab === 'c') connected(box);
+  list = tab === 'c' ? remote : tab !== 'p' ? all.filter(function (t) { return t.kind === tab; })
     : saved().map(function (uri) { return all.filter(function (t) { return t.uri === uri; })[0]; }).filter(Boolean);
   if (message || !list.length) {
     var p = document.createElement('p');
-    p.textContent = message || (tab === 'p' ? 'Tu playlist está vacía. Pon una canción y toca el botón de añadir.' : 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».');
+    p.textContent = message || (tab === 'c' ? 'No hay canciones. En el celular, deja de compartir, marca las carpetas y comparte otra vez.' : tab === 'p' ? 'Tu playlist está vacía. Pon una canción y toca el botón de añadir.' : 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».');
     box.appendChild(p);
   } else list.forEach(function (t, i) {
     var b = document.createElement('button');
@@ -90,21 +91,36 @@ function show(message) {
     b.children[1].textContent = t.title;
     b.children[2].textContent = t.artist || (tab === 'v' ? 'Video' : 'Música');
     box.appendChild(b);
+    if (t.remote && window.extractButton) extractButton(b, t);
     if (seen) seen.observe(b.children[0]); else dress(b.children[0], t);
   });
   [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
     b.className = b.getAttribute('data-tab') === tab ? 'on' : '';
   });
+  $('[data-do="phone"]').className = tab === 'c' ? 'on' : '';
 }
+function focusTab() { $(tab === 'c' ? '[data-do="phone"]' : '[data-tab="' + tab + '"]').focus(); }
 
 // ---------- música del celular ----------
+// Tiene su propia lista (tab 'c'): no se mezcla con la música de aquí
+function connected(box) {
+  var row = document.createElement('div'), text = document.createElement('span'), bye = document.createElement('button');
+  row.className = 'cel';
+  text.textContent = 'Conectado a ' + typed.ip + ' · ' + remote.length + (remote.length === 1 ? ' canción' : ' canciones');
+  bye.textContent = 'Desconectar';
+  bye.setAttribute('data-do', 'bye');
+  row.appendChild(text);
+  if (window.extractAll) extractAll(row);
+  row.appendChild(bye);
+  box.appendChild(row);
+}
 function phone(yes) {
   $('#phone').hidden = !yes;
   $('#settings').hidden = true;
   $('#library').hidden = yes;
   $('#status').textContent = '';
   if (yes) { pick('ip'); $('[data-key="1"]').focus(); }
-  else $('[data-tab="' + tab + '"]').focus();
+  else focusTab();
 }
 function pick(name) {
   field = name;
@@ -128,15 +144,17 @@ function connect() {
   get(base + 'list.json', 'text', function (body) {
     remoteList = base + 'list.json';
     remote = JSON.parse(body).map(function (s, i) {
-      return { kind: 'm', remote: true, title: s.title, artist: s.artist, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
+      return { kind: 'm', remote: true, title: s.title, artist: s.artist, name: s.file, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
     });
     try { localStorage.ip = typed.ip; } catch (e) { /* sin almacenamiento: se escribe otra vez */ }
-    tab = 'm';
+    misses = 0;
+    tab = 'c';
     show();
     phone(false);
   }, function () { $('#status').textContent = 'No pude conectar. ¿Mismo Wi-Fi y código correcto?'; });
 }
-function forget() {
+function forget(why) {
+  var here = tab === 'c' && $('#now').hidden && !$('#library').hidden;
   if (index >= 0 && queue[index].remote) {
     player.pause();
     player.removeAttribute('src');
@@ -155,16 +173,22 @@ function forget() {
   index = queue.indexOf(current);
   remote = [];
   remoteList = '';
+  if (tab === 'c') tab = 'm';
   show();
-  $('[data-tab="' + tab + '"]').focus();
+  if (!$('#now').hidden) return; // sigue sonando algo de aquí
+  if (here) phone(true); else if (!$('#library').hidden) focusTab();
+  $('#status').textContent = why || '';
 }
+var misses = 0;
 setInterval(function () {
   if (!remoteList) return;
   var x = new XMLHttpRequest();
   x.open('GET', remoteList);
   x.timeout = 4000;
-  x.onload = function () { if (x.status !== 200 && remoteList) forget(); };
-  x.onerror = x.ontimeout = function () { if (remoteList) forget(); };
+  var asked = remoteList, lost = 'Se cortó la conexión con el celular.';
+  x.onload = function () { misses = 0; if (x.status !== 200 && remoteList === asked) forget(lost); };
+  // un tropiezo del Wi-Fi no borra la lista: hacen falta tres seguidos
+  x.onerror = x.ontimeout = function () { if (remoteList === asked && ++misses >= 3) forget(lost); };
   x.send();
 }, 5000);
 ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'Borrar', 'Conectar'].forEach(function (k) {
@@ -204,6 +228,7 @@ function showOffset() {
 function showLine() {
   var on = $('#words .on');
   $('#syncline').textContent = lyrics && lyrics.synced ? (on ? on.textContent : '')
+    : lyrics ? 'La letra de esta canción no trae los tiempos, así que no puede seguir la música.'
     : 'Pon una canción con letra y vuelve aquí: verás la línea que va sonando.';
 }
 function settings(yes) {
@@ -269,7 +294,7 @@ function open(yes) {
   if (!yes && queue[index].kind === 'v') { player.pause(); document.body.className = ''; }
   if (yes && queue[index].kind === 'v') document.body.className = 'video';
   wake();
-  (yes ? $('#toggle') : $('[data-tab="' + tab + '"]')).focus();
+  if (yes) $('#toggle').focus(); else focusTab();
   if (yes) draw(line);
 }
 function start() {
@@ -294,7 +319,7 @@ function loadLyrics(t) {
   $('#words').textContent = '';
   function use(raw) {
     if (queue[index] !== t) return;
-    if (!raw || !raw.trim()) return showWords();
+    if (!raw || !raw.trim()) { showWords(); return showLine(); }
     lyrics = Lyrics.parse(raw);
     $('#words').textContent = '';
     lyrics.lines.forEach(function (l) {
@@ -367,7 +392,10 @@ document.addEventListener('click', function (e) {
   var d = b.getAttribute('data-do'), t = b.getAttribute('data-tab'), p = b.getAttribute('data-play');
   var f = b.getAttribute('data-field'), k = b.getAttribute('data-key');
   if (t) { tab = t; phone(false); show(); }
-  else if (d === 'phone') phone(true);
+  else if (d === 'phone') {
+    if (remoteList) { tab = 'c'; phone(false); show(); } else phone(true);
+  }
+  else if (d === 'bye') forget('Desconectado.');
   else if (d === 'settings') settings(true);
   else if (d === 'sooner') setOffset(offset + 250);
   else if (d === 'later') setOffset(offset - 250);

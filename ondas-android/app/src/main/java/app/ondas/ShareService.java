@@ -18,8 +18,8 @@ import android.os.PowerManager;
 import android.provider.MediaStore;
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +64,7 @@ public class ShareService extends Service implements ShareServer.Source {
                 "is_music != 0", null, "title COLLATE NOCASE")) {
             while (c != null && c.moveToNext()) {
                 if (!chosen.contains(Folders.of(c.getString(3)))) continue;
-                songs.add(new ShareServer.Song(c.getString(1), c.getString(2)));
+                songs.add(new ShareServer.Song(c.getString(1), c.getString(2), new File(String.valueOf(c.getString(3))).getName()));
                 uris.add(ContentUris.withAppendedId(base, c.getLong(0)));
                 paths.add(c.getString(3));
             }
@@ -80,12 +80,12 @@ public class ShareService extends Service implements ShareServer.Source {
         return f == null ? null : new ShareServer.Content(f.createInputStream(), f.getLength());
     }
 
-    @Override public ShareServer.Content lyrics(int i) throws IOException {
-        String path = paths.get(i);
-        if (path == null) return null;
-        int dot = path.lastIndexOf('.');
-        File lrc = new File((dot > 0 ? path.substring(0, dot) : path) + ".lrc");
-        return lrc.canRead() ? new ShareServer.Content(new FileInputStream(lrc), lrc.length()) : null;
+    /** El .lrc o la letra incrustada, si trae tiempos; si no, quien la pide la busca en la canción. */
+    @Override public ShareServer.Content lyrics(int i) {
+        String raw = NowPlayingActivity.read(this, new Track(uris.get(i), "", "", paths.get(i), false));
+        if (raw == null || !Lyrics.parse(raw).synced) return null;
+        byte[] text = raw.getBytes(StandardCharsets.UTF_8);
+        return new ShareServer.Content(new ByteArrayInputStream(text), text.length);
     }
 
     @Override public ShareServer.Content cover(int i) throws IOException {

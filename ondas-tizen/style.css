@@ -65,3 +65,7 @@ html.quiet #waves { top: 280px; }
 #settings button { background: #171a22; }
 #offset { display: inline-block; width: 360px; color: #ffb547; }
 #settings #syncline { color: #ffb547; font-size: 42px; margin-top: 90px; }
+.cel { height: 76px; display: flex; align-items: center; color: #8d93a3; }
+.cel span { margin-right: 24px; }
+.cel button { background: #171a22; color: #f2f1ec; }
+main .cel + p { clear: both; }

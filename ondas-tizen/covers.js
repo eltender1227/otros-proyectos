@@ -109,13 +109,25 @@ var Covers = (function () {
     };
     return null;
   }
+  function pieces(uri) { // trozos de una canción que está en el celular
+    return function (from, count, ok) {
+      var x = new XMLHttpRequest();
+      x.open('GET', uri);
+      x.setRequestHeader('Range', 'bytes=' + from + '-' + (from + count - 1));
+      x.responseType = 'arraybuffer';
+      x.timeout = 8000;
+      x.onload = function () { ok(x.status === 206 ? new Uint8Array(x.response) : null); };
+      x.onerror = x.ontimeout = function () { ok(null); };
+      x.send();
+    };
+  }
   function picture(t, done) {
     if (t.remote) { // el celular la entrega ya separada
       var x = new XMLHttpRequest();
       x.open('GET', t.uri.replace('/audio/', '/cover/'));
       x.responseType = 'arraybuffer';
       x.timeout = 8000;
-      x.onload = function () { done(x.status === 200 ? new Uint8Array(x.response) : null); };
+      x.onload = function () { if (x.status === 200) done(new Uint8Array(x.response)); else find(pieces(t.uri), done); };
       x.onerror = x.ontimeout = function () { done(null); };
       return x.send();
     }

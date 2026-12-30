@@ -10,7 +10,7 @@ import java.util.List;
 public class ShareDemo {
     public static void main(String[] args) throws Exception {
         List<ShareServer.Song> songs = new ArrayList<>();
-        for (int i = 1; i < args.length; i++) songs.add(new ShareServer.Song(new File(args[i]).getName(), "Prueba \"uno\""));
+        for (int i = 1; i < args.length; i++) songs.add(new ShareServer.Song(new File(args[i]).getName(), "Prueba \"uno\"", new File(args[i]).getName()));
         new ShareServer(new ShareServer.Source() {
             public List<ShareServer.Song> songs() { return songs; }
             public ShareServer.Content audio(int i) throws IOException { return open(new File(args[i + 1])); }
