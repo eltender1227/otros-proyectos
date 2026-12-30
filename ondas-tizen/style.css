@@ -13,7 +13,7 @@ main p { color: #8d93a3; padding: 30px 0; }
 .card b, .card small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; }
 .card small { color: #8d93a3; font-size: 22px; margin-top: 0; }
 .art { width: 248px; height: 248px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 80px; }
-#now { height: 920px; display: flex; padding: 40px 60px; }
+#now { height: 920px; display: flex; justify-content: center; padding: 40px 60px; }
 .song { width: 700px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .song .art { width: 440px; height: 440px; font-size: 150px; }
 .song h1 { font-size: 44px; margin-top: 24px; }

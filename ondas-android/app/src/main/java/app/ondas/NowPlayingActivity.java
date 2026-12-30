@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.view.View;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.widget.Button;
@@ -130,17 +131,16 @@ public class NowPlayingActivity extends Activity {
         artist.setText(t.artist);
         art.show(t);
         lyrics = null;
-        words.setText("Buscando la letra…");
+        words.setText("");
+        scroll.setVisibility(View.GONE);
         scroll.scrollTo(0, 0);
         new Thread(() -> {
             String raw = read(t);
             runOnUiThread(() -> {
                 if (shown != t) return;
-                if (raw == null || raw.trim().isEmpty()) {
-                    words.setText("Esta canción no trae letra.");
-                    return;
-                }
+                if (raw == null || raw.trim().isEmpty()) return;
                 lyrics = Lyrics.parse(raw);
+                scroll.setVisibility(View.VISIBLE);
                 line = -2;
                 draw(-1);
             });

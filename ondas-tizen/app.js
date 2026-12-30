@@ -190,11 +190,13 @@ function get(uri, type, ok, fail) {
 function loadLyrics(t) {
   lyrics = null;
   line = -2;
-  $('#words').textContent = 'Buscando la letra…';
+  $('#words').textContent = '';
+  $('#words').hidden = true;
   function use(raw) {
     if (queue[index] !== t) return;
-    if (!raw || !raw.trim()) { $('#words').textContent = 'Esta canción no trae letra.'; return; }
+    if (!raw || !raw.trim()) return;
     lyrics = Lyrics.parse(raw);
+    $('#words').hidden = false;
     $('#words').textContent = '';
     lyrics.lines.forEach(function (l) {
       var d = document.createElement('div');
