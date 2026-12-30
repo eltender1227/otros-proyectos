@@ -2,7 +2,7 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ondas OS · prototipo</title>
+<title>Sonara OS · prototipo</title>
 <style>
 :root{--bg:#0d0f14;--panel:#171a22;--text:#f2f1ec;--dim:#8d93a3;--accent:#ffb547}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -33,7 +33,7 @@ h2{font-size:14px;color:var(--dim);margin:18px 0 10px;text-transform:uppercase;l
 .times{width:min(520px,90%);display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
 body.full #mini{display:none}
 </style>
-<header><span class="logo">◉ Ondas</span><nav id="nav"></nav><span id="clock"></span></header>
+<header><span class="logo">◉ Sonara</span><nav id="nav"></nav><span id="clock"></span></header>
 <main id="view"></main>
 <div id="mini"></div>
 <script>
@@ -59,7 +59,7 @@ const views = {
   Videos: () => `<h1>Videos</h1>${grid(media.filter(m=>m.k==='v'))}`,
   DVD: () => `<h1>DVD</h1>${grid(media.filter(m=>m.k==='d'))}<h2>Disco</h2>${rows([['Elegir capítulo','12 capítulos'],['Audio y subtítulos','Español'],['Expulsar disco','']])}`,
   USB: () => `<h1>USB</h1>${rows([['Carpeta Música','128 canciones'],['Carpeta Videos','14 videos'],['Expulsar memoria','Seguro para sacar']])}`,
-  Recibir: () => `<h1>Recibir música</h1><p>Con el celular o la PC en el mismo Wi-Fi, abre <b>http://ondas.local</b> y escribe el código <b>4821</b>.</p><h2>Recibido (ejemplo)</h2>${rows([['cancion-nueva.mp3','Guardada en Música'],['album.zip','12 canciones']])}`,
+  Recibir: () => `<h1>Recibir música</h1><p>Con el celular o la PC en el mismo Wi-Fi, abre <b>http://sonara.local</b> y escribe el código <b>4821</b>.</p><h2>Recibido (ejemplo)</h2>${rows([['cancion-nueva.mp3','Guardada en Música'],['album.zip','12 canciones']])}`,
   Ajustes: () => `<h1>Ajustes</h1>${rows([['Sonido','HDMI'],['Pantalla','1920 × 1080'],['Wi-Fi','Sin conectar'],['Controles Bluetooth','Emparejar'],['Apagar','']])}`,
 };
 function controls(){

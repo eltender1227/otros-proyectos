@@ -38,7 +38,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     @Override public void onCreate() {
         super.onCreate();
         current = this;
-        session = new MediaSession(this, "Ondas");
+        session = new MediaSession(this, "Sonara");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { if (!isPlaying()) toggle(); }

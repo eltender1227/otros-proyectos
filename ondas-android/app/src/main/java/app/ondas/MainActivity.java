@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView logo = Ui.bold(Ui.text(this, 20, Ui.ACCENT));
-        logo.setText("◉ Ondas");
+        logo.setText("◉ Sonara");
         logo.setPadding(0, 0, Ui.dp(this, 16), 0);
         header.addView(logo);
         musicTab = Ui.button(this, "Música", v -> show(false));

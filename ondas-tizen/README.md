@@ -1,13 +1,13 @@
-# Ondas para Tizen (teles Samsung)
+# Sonara para Tizen (teles Samsung)
 
-Versión de prueba 0.2. **No se ha probado en una tele.**
+Versión de prueba 0.3. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
 
 ## Música del celular
 
-En el celular (app Ondas para Android): **A la tele** → **Compartir mi música**. En la tele: **Del celular**, escribe la dirección y el código. Suena desde el celular, sin copiarse a la tele.
+En el celular (app Sonara para Android): **A la tele** → **Compartir mi música**. En la tele: **Del celular**, escribe la dirección y el código. Suena desde el celular, sin copiarse a la tele.
 
 ## Instalar
 
@@ -21,7 +21,7 @@ Samsung solo instala apps firmadas con un certificado tuyo, así que hay que fir
 ```
 sdb connect IP_DE_LA_TELE
 tizen package -t wgt -s TU_PERFIL -- .
-tizen install -n Ondas.wgt -t NOMBRE_DE_LA_TELE
+tizen install -n Sonara.wgt -t NOMBRE_DE_LA_TELE
 ```
 
 ## Probar el lector de letras

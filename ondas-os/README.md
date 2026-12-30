@@ -1,4 +1,4 @@
-# Ondas OS (nombre provisional)
+# Sonara OS (nombre provisional)
 
 Un sistema operativo que es un reproductor multimedia: se enciende y ya estás en el reproductor. Sin escritorio ni ventanas.
 
@@ -66,7 +66,7 @@ Mini PC con Intel Atom. Hay que cuidar:
 
 ## Recibir música sin USB
 
-- Ondas muestra una dirección y un código en la pantalla.
+- Sonara muestra una dirección y un código en la pantalla.
 - Desde el celular o la PC, en el mismo Wi-Fi, se abre esa dirección en el navegador y se eligen las canciones. No hay que instalar nada.
 - Solo funciona dentro de la red de casa y pide el código, para que nadie más suba archivos.
 - AirDrop como tal no se usa: es un sistema propio de Apple.

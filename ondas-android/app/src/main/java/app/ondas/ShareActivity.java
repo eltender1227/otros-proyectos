@@ -56,7 +56,7 @@ public class ShareActivity extends Activity {
         String ip = address();
         info.setText(!on ? "Pasa tu música a la tele\npor el Wi-Fi de casa.\n"
                 : ip == null ? "Conéctate a un Wi-Fi.\n"
-                : "En la tele, abre Ondas → Del celular\n\nDirección\n" + ip + "\n\nCódigo\n" + ShareService.code + "\n");
+                : "En la tele, abre Sonara → Del celular\n\nDirección\n" + ip + "\n\nCódigo\n" + ShareService.code + "\n");
     }
 
     private static String address() {
