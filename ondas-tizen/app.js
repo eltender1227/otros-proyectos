@@ -1,6 +1,6 @@
 var AUDIO = /\.(mp3|m4a|aac|flac|ogg|wav)$/i, VIDEO = /\.(mp4|mkv|webm|mov|avi)$/i;
 var remote = [], remoteList = '', field = 'ip', typed = { ip: '', code: '' };
-var all = [], list = [], queue = [], index = -1, tab = 'm', lyrics = null, line = -2;
+var all = [], list = [], queue = [], index = -1, tab = 'm', lyrics = null, line = -2, repeat = false;
 var $ = function (s) { return document.querySelector(s); };
 var player = $('#player');
 
@@ -224,7 +224,7 @@ player.ontimeupdate = function () {
   if (lyrics) { var i = Lyrics.indexAt(lyrics, player.currentTime * 1000); if (i !== line) draw(i); }
 };
 player.onplay = player.onpause = function () { $('#toggle').textContent = player.paused ? '▶' : '⏸'; };
-player.onended = function () { play(index + 1); };
+player.onended = function () { if (repeat) { player.currentTime = 0; start(); } else play(index + 1); };
 player.onerror = function () { if (queue[index]) $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
 
 // ---------- control remoto ----------
@@ -245,6 +245,13 @@ document.addEventListener('click', function (e) {
   else if (d === 'prev') play(index - 1);
   else if (d === 'next') play(index + 1);
   else if (d === 'open') open(true);
+  else if (d === 'back') seek(-15);
+  else if (d === 'forward') seek(15);
+  else if (d === 'repeat') { repeat = !repeat; b.textContent = repeat ? 'Repetir ✓' : 'Repetir'; b.className = repeat ? 'on' : ''; }
+  else if (d === 'bar' && e.detail && player.duration) { // clic con el puntero
+    var r = b.getBoundingClientRect();
+    player.currentTime = (e.clientX - r.left) / r.width * player.duration;
+  }
 });
 function visible() {
   return [].filter.call(document.querySelectorAll('button'), function (b) { return b.getClientRects().length; });
@@ -266,6 +273,7 @@ var KEYS = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] };
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode, playing = index >= 0;
   if (!$('#phone').hidden && k >= 48 && k <= 57) type(String(k - 48));
+  else if ((k === 37 || k === 39) && document.activeElement.getAttribute('data-do') === 'bar') { e.preventDefault(); seek(k === 37 ? -15 : 15); }
   else if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
   else if (k === 10009 || k === 27) { // Atrás
     if (!$('#now').hidden) open(false);
@@ -276,8 +284,8 @@ document.addEventListener('keydown', function (e) {
   else if (playing && k === 413) { player.pause(); player.currentTime = 0; }
   else if (playing && k === 10233) play(index + 1);
   else if (playing && k === 10232) play(index - 1);
-  else if (playing && k === 417) seek(10);
-  else if (playing && k === 412) seek(-10);
+  else if (playing && k === 417) seek(15);
+  else if (playing && k === 412) seek(-15);
 });
 if (window.tizen) ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
   'MediaTrackNext', 'MediaTrackPrevious'].forEach(function (name) {

@@ -21,9 +21,9 @@
 </section>
 <video id="player"></video>
 <footer id="bar" hidden>
-  <div class="progress"><i id="progress"></i></div>
+  <button class="progress" data-do="bar" aria-label="Barra de tiempo"><i id="progress"></i></button>
   <span id="name"></span><span id="time"></span>
-  <button data-do="prev">⏮</button><button data-do="toggle" id="toggle">▶</button><button data-do="next">⏭</button><button data-do="open">Ahora suena</button>
+  <button data-do="prev">⏮</button><button data-do="back">−15</button><button data-do="toggle" id="toggle">▶</button><button data-do="forward">+15</button><button data-do="next">⏭</button><button data-do="repeat" id="repeat">Repetir</button><button data-do="open">Ahora suena</button>
 </footer>
 <script src="lyrics.js"></script>
 <script src="app.js"></script>

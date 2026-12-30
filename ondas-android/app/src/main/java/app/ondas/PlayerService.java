@@ -24,6 +24,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     static PlayerService current;
     static List<Track> queue = new ArrayList<>();
     static int index = -1;
+    static boolean repeat;   // repetir la canción actual
 
     private MediaPlayer player;
     private MediaSession session;
@@ -66,7 +67,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
         player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         player.setOnPreparedListener(p -> { prepared = true; failures = 0; start(); });
-        player.setOnCompletionListener(p -> skip(1));
+        player.setOnCompletionListener(p -> { if (repeat) start(); else skip(1); });
         player.setOnErrorListener((p, what, extra) -> { failed(); return true; });
         try {
             player.setDataSource(this, t.uri);

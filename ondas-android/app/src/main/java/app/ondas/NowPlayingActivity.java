@@ -2,7 +2,7 @@ package app.ondas;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
-import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,11 +25,13 @@ public class NowPlayingActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView title, artist, time, words;
     private Ui.Art art;
-    private ProgressBar bar;
+    private SeekBar bar;
     private ScrollView scroll;
     private Button play;
     private Track shown;
     private Lyrics lyrics;
+    private Button again;
+    private boolean dragging;
     private int line = -2;
 
     private final Runnable tick = new Runnable() {
@@ -70,8 +72,17 @@ public class NowPlayingActivity extends Activity {
         body.addView(scroll, wide ? new LinearLayout.LayoutParams(0, -1, 3) : new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar = new SeekBar(this);
         bar.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
+        bar.setThumbTintList(ColorStateList.valueOf(Ui.ACCENT));
+        bar.setKeyProgressIncrement(15000);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int ms, boolean fromUser) {
+                if (fromUser && service() != null) service().seek(ms);
+            }
+            @Override public void onStartTrackingTouch(SeekBar b) { dragging = true; }
+            @Override public void onStopTrackingTouch(SeekBar b) { dragging = false; }
+        });
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         time = Ui.text(this, 13, Ui.DIM);
         time.setGravity(Gravity.CENTER);
@@ -80,15 +91,29 @@ public class NowPlayingActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
         controls.addView(Ui.button(this, "⏮", v -> { if (service() != null) service().skip(-1); }));
+        controls.addView(Ui.button(this, "−15", v -> jump(-15000)));
         play = Ui.button(this, "▶", v -> { if (service() != null) service().toggle(); });
         controls.addView(play);
+        controls.addView(Ui.button(this, "+15", v -> jump(15000)));
         controls.addView(Ui.button(this, "⏭", v -> { if (service() != null) service().skip(1); }));
+        again = Ui.button(this, "", v -> { PlayerService.repeat = !PlayerService.repeat; showRepeat(); });
+        showRepeat();
+        controls.addView(again);
         root.addView(controls);
         setContentView(root);
         play.requestFocus();
     }
 
     private static PlayerService service() { return PlayerService.current; }
+
+    private void jump(int ms) {
+        if (service() != null) service().seek(service().position() + ms);
+    }
+
+    private void showRepeat() {
+        again.setText(PlayerService.repeat ? "Repetir ✓" : "Repetir");
+        again.setTextColor(PlayerService.repeat ? Ui.ACCENT : Ui.TEXT);
+    }
 
     @Override protected void onResume() { super.onResume(); tick.run(); }
     @Override protected void onPause() { super.onPause(); handler.removeCallbacks(tick); }
@@ -100,8 +125,8 @@ public class NowPlayingActivity extends Activity {
             case KeyEvent.KEYCODE_BUTTON_START: s.toggle(); return true;
             case KeyEvent.KEYCODE_MEDIA_NEXT: s.skip(1); return true;
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS: s.skip(-1); return true;
-            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: s.seek(s.position() + 10000); return true;
-            case KeyEvent.KEYCODE_MEDIA_REWIND: s.seek(s.position() - 10000); return true;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: s.seek(s.position() + 15000); return true;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: s.seek(s.position() - 15000); return true;
         }
         return super.onKeyDown(key, event);
     }
@@ -114,7 +139,7 @@ public class NowPlayingActivity extends Activity {
         int pos = s == null ? 0 : s.position();
         time.setText(clock(pos) + " / " + clock(s == null ? 0 : s.duration()));
         bar.setMax(s == null ? 0 : s.duration());
-        bar.setProgress(pos);
+        if (!dragging) bar.setProgress(pos);
         play.setText(s != null && s.isPlaying() ? "⏸" : "▶");
         if (lyrics == null || !lyrics.synced) return;
         int i = lyrics.indexAt(pos);
