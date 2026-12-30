@@ -11,6 +11,7 @@ Un sistema operativo que es un reproductor multimedia: se enciende y ya estás e
 | Inicio | Seguir donde te quedaste y lo añadido hace poco |
 | Música | Canciones de la biblioteca |
 | Videos | Videos de la biblioteca |
+| DVD | Reproducir el disco, capítulos, audio, subtítulos y expulsar |
 | USB | Lo que haya en la memoria conectada |
 | Ajustes | Sonido, pantalla, red y apagado |
 | Ahora suena | Pantalla completa con los controles |
@@ -46,6 +47,12 @@ Mini PC con Intel Atom. Hay que cuidar:
 - Que el video se decodifique con la gráfica (VA-API), según lo que soporte el chip.
 - Que la interfaz sea ligera; si el navegador pesa demasiado, se cambia por algo nativo.
 - Que algunos mini PC con Atom arrancan con UEFI de 32 bits aunque el procesador sea de 64.
+
+## DVD
+
+- Hace falta una lectora; si el mini PC no trae, una externa por USB.
+- `mpv` reproduce el disco, pero sin los menús del DVD. Para tener menús habría que usar VLC en esta parte.
+- Las películas comerciales suelen venir cifradas y necesitan `libdvdcss`, cuya legalidad depende del país. No iría incluida sin decidirlo antes.
 
 ## Por decidir
 

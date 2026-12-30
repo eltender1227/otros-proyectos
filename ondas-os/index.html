@@ -42,20 +42,22 @@ const media = [
  ['Satélite','Órbita 9','m',243,265],['Cumbia del puerto','Los Faroles','m',201,330],
  ['Lluvia en el techo','Marea Norte','m',176,140],['Viaje a la costa','Video familiar','v',512,205],
  ['Timelapse de la ciudad','Clip','v',96,285],['Receta de arepas','Tutorial','v',430,45],
+ ['Película en disco','DVD','d',5400,0],
 ].map(([t,a,k,d,h])=>({t,a,k,d,h}));
-const tabs = ['Inicio','Música','Videos','USB','Ajustes'];
+const tabs = ['Inicio','Música','Videos','DVD','USB','Ajustes'];
 let tab='Inicio', cur=0, pos=42, playing=false, full=false;
 const $ = s => document.querySelector(s);
 const fmt = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-const icon = m => m.k==='v'?'▶':'♪';
+const icon = m => m.k==='v'?'▶':m.k==='d'?'💿':'♪';
 const art = m => `<div class="art" style="--h:${m.h}">${icon(m)}</div>`;
 const card = m => `<button class="card" data-play="${media.indexOf(m)}">${art(m)}<b>${m.t}</b><small>${m.a}</small></button>`;
 const grid = list => `<div class="grid">${list.map(card).join('')}</div>`;
 const rows = list => list.map(([a,b])=>`<button class="row"><span>${a}</span><small>${b}</small></button>`).join('');
 const views = {
-  Inicio: () => `<h2>Seguir reproduciendo</h2>${grid([media[0],media[5],media[2]])}<h2>Añadido hace poco</h2>${grid(media.slice(3))}`,
+  Inicio: () => `<h2>Seguir reproduciendo</h2>${grid([media[0],media[5],media[2]])}<h2>Añadido hace poco</h2>${grid(media.slice(3,8))}`,
   'Música': () => `<h1>Música</h1>${grid(media.filter(m=>m.k==='m'))}`,
   Videos: () => `<h1>Videos</h1>${grid(media.filter(m=>m.k==='v'))}`,
+  DVD: () => `<h1>DVD</h1>${grid(media.filter(m=>m.k==='d'))}<h2>Disco</h2>${rows([['Elegir capítulo','12 capítulos'],['Audio y subtítulos','Español'],['Expulsar disco','']])}`,
   USB: () => `<h1>USB</h1>${rows([['Carpeta Música','128 canciones'],['Carpeta Videos','14 videos'],['Expulsar memoria','Seguro para sacar']])}`,
   Ajustes: () => `<h1>Ajustes</h1>${rows([['Sonido','HDMI'],['Pantalla','1920 × 1080'],['Wi-Fi','Sin conectar'],['Apagar','']])}`,
 };
