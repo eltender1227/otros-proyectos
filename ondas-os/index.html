@@ -44,7 +44,7 @@ const media = [
  ['Timelapse de la ciudad','Clip','v',96,285],['Receta de arepas','Tutorial','v',430,45],
  ['Película en disco','DVD','d',5400,0],
 ].map(([t,a,k,d,h])=>({t,a,k,d,h}));
-const tabs = ['Inicio','Música','Videos','DVD','USB','Ajustes'];
+const tabs = ['Inicio','Música','Videos','DVD','USB','Recibir','Ajustes'];
 let tab='Inicio', cur=0, pos=42, playing=false, full=false;
 const $ = s => document.querySelector(s);
 const fmt = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -59,6 +59,7 @@ const views = {
   Videos: () => `<h1>Videos</h1>${grid(media.filter(m=>m.k==='v'))}`,
   DVD: () => `<h1>DVD</h1>${grid(media.filter(m=>m.k==='d'))}<h2>Disco</h2>${rows([['Elegir capítulo','12 capítulos'],['Audio y subtítulos','Español'],['Expulsar disco','']])}`,
   USB: () => `<h1>USB</h1>${rows([['Carpeta Música','128 canciones'],['Carpeta Videos','14 videos'],['Expulsar memoria','Seguro para sacar']])}`,
+  Recibir: () => `<h1>Recibir música</h1><p>Con el celular o la PC en el mismo Wi-Fi, abre <b>http://ondas.local</b> y escribe el código <b>4821</b>.</p><h2>Recibido (ejemplo)</h2>${rows([['cancion-nueva.mp3','Guardada en Música'],['album.zip','12 canciones']])}`,
   Ajustes: () => `<h1>Ajustes</h1>${rows([['Sonido','HDMI'],['Pantalla','1920 × 1080'],['Wi-Fi','Sin conectar'],['Apagar','']])}`,
 };
 function controls(){

@@ -13,6 +13,7 @@ Un sistema operativo que es un reproductor multimedia: se enciende y ya estás e
 | Videos | Videos de la biblioteca |
 | DVD | Reproducir el disco, capítulos, audio, subtítulos y expulsar |
 | USB | Lo que haya en la memoria conectada |
+| Recibir | Pasar música por Wi-Fi, sin USB |
 | Ajustes | Sonido, pantalla, red y apagado |
 | Ahora suena | Pantalla completa con los controles |
 
@@ -53,6 +54,13 @@ Mini PC con Intel Atom. Hay que cuidar:
 - Hace falta una lectora; si el mini PC no trae, una externa por USB.
 - `mpv` reproduce el disco, pero sin los menús del DVD. Para tener menús habría que usar VLC en esta parte.
 - Las películas comerciales suelen venir cifradas y necesitan `libdvdcss`, cuya legalidad depende del país. No iría incluida sin decidirlo antes.
+
+## Recibir música sin USB
+
+- Ondas muestra una dirección y un código en la pantalla.
+- Desde el celular o la PC, en el mismo Wi-Fi, se abre esa dirección en el navegador y se eligen las canciones. No hay que instalar nada.
+- Solo funciona dentro de la red de casa y pide el código, para que nadie más suba archivos.
+- AirDrop como tal no se usa: es un sistema propio de Apple.
 
 ## Por decidir
 
