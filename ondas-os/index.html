@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ondas OS · prototipo</title>
+<style>
+:root{--bg:#0d0f14;--panel:#171a22;--text:#f2f1ec;--dim:#8d93a3;--accent:#ffb547}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:2px solid transparent;border-radius:12px;cursor:pointer;text-align:left}
+button:focus-visible,button:focus{outline:none;border-color:var(--accent)}
+header{display:flex;gap:6px;align-items:center;padding:14px 20px;flex-wrap:wrap}
+.logo{font-weight:800;margin-right:18px;color:var(--accent)}
+nav button{padding:8px 14px;color:var(--dim)}
+nav button.on{background:var(--panel);color:var(--text)}
+#clock{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+main{overflow-y:auto;padding:8px 20px 24px}
+h1{font-size:28px;margin:8px 0 14px}
+h2{font-size:14px;color:var(--dim);margin:18px 0 10px;text-transform:uppercase;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{padding:8px;display:flex;flex-direction:column}
+.art{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:40px;margin-bottom:8px;background:linear-gradient(140deg,hsl(var(--h) 65% 52%),hsl(calc(var(--h) + 60) 55% 24%))}
+.card small,.row small,#mini small{display:block;color:var(--dim)}
+.row{display:flex;justify-content:space-between;width:100%;padding:12px 14px;margin-bottom:4px;background:var(--panel)}
+#mini{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--panel)}
+#mini .art{width:44px;margin:0;font-size:18px}
+#open{flex:1;min-width:0;display:flex;gap:12px;align-items:center}
+.ctl{padding:8px 14px;font-size:20px}
+.now{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.now .art{width:min(42vh,70vw);font-size:90px}
+.bar{width:min(520px,90%);height:6px;background:var(--panel);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.times{width:min(520px,90%);display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
+body.full #mini{display:none}
+</style>
+<header><span class="logo">◉ Ondas</span><nav id="nav"></nav><span id="clock"></span></header>
+<main id="view"></main>
+<div id="mini"></div>
+<script>
+const media = [
+ ['Amanecer lento','Marea Norte','m',214,25],['Calle sin prisa','Luz de Barrio','m',187,190],
+ ['Satélite','Órbita 9','m',243,265],['Cumbia del puerto','Los Faroles','m',201,330],
+ ['Lluvia en el techo','Marea Norte','m',176,140],['Viaje a la costa','Video familiar','v',512,205],
+ ['Timelapse de la ciudad','Clip','v',96,285],['Receta de arepas','Tutorial','v',430,45],
+].map(([t,a,k,d,h])=>({t,a,k,d,h}));
+const tabs = ['Inicio','Música','Videos','USB','Ajustes'];
+let tab='Inicio', cur=0, pos=42, playing=false, full=false;
+const $ = s => document.querySelector(s);
+const fmt = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const icon = m => m.k==='v'?'▶':'♪';
+const art = m => `<div class="art" style="--h:${m.h}">${icon(m)}</div>`;
+const card = m => `<button class="card" data-play="${media.indexOf(m)}">${art(m)}<b>${m.t}</b><small>${m.a}</small></button>`;
+const grid = list => `<div class="grid">${list.map(card).join('')}</div>`;
+const rows = list => list.map(([a,b])=>`<button class="row"><span>${a}</span><small>${b}</small></button>`).join('');
+const views = {
+  Inicio: () => `<h2>Seguir reproduciendo</h2>${grid([media[0],media[5],media[2]])}<h2>Añadido hace poco</h2>${grid(media.slice(3))}`,
+  'Música': () => `<h1>Música</h1>${grid(media.filter(m=>m.k==='m'))}`,
+  Videos: () => `<h1>Videos</h1>${grid(media.filter(m=>m.k==='v'))}`,
+  USB: () => `<h1>USB</h1>${rows([['Carpeta Música','128 canciones'],['Carpeta Videos','14 videos'],['Expulsar memoria','Seguro para sacar']])}`,
+  Ajustes: () => `<h1>Ajustes</h1>${rows([['Sonido','HDMI'],['Pantalla','1920 × 1080'],['Wi-Fi','Sin conectar'],['Apagar','']])}`,
+};
+function controls(){
+  return `<button class="ctl" data-do="prev" aria-label="Anterior">⏮</button><button class="ctl" data-do="toggle" aria-label="Reproducir o pausar">${playing?'⏸':'▶'}</button><button class="ctl" data-do="next" aria-label="Siguiente">⏭</button>`;
+}
+function progress(){
+  const m=media[cur];
+  return `<div class="bar"><i style="width:${pos/m.d*100}%"></i></div><div class="times"><span>${fmt(pos)}</span><span>${fmt(m.d)}</span></div>`;
+}
+function render(focus){
+  const m=media[cur], a=document.activeElement;
+  const key = focus || (a && a.tagName==='BUTTON' ? [...document.querySelectorAll('button')].indexOf(a) : null);
+  document.body.classList.toggle('full',full);
+  $('#nav').innerHTML = tabs.map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+  $('#view').innerHTML = full
+    ? `<div class="now">${art(m)}<div><h1>${m.t}</h1><span>${m.a}</span></div><div id="prog" style="display:contents">${progress()}</div><div>${controls()}</div><button class="ctl" data-do="back">Volver</button></div>`
+    : views[tab]();
+  $('#mini').innerHTML = `<button id="open" data-do="open">${art(m)}<span><b>${m.t}</b><small>${m.a} · ${fmt(pos)}</small></span></button>${controls()}`;
+  if(typeof key==='string') $(key)?.focus();
+  else if(key!==null) document.querySelectorAll('button')[key]?.focus();
+}
+function play(i){ cur=(i+media.length)%media.length; pos=0; playing=true; }
+document.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const {tab:t,play:p,do:d}=b.dataset;
+  if(t){tab=t;full=false;render(`[data-tab="${t}"]`)}
+  else if(p!==undefined){play(+p);full=true;render('.now [data-do=toggle]')}
+  else if(d){
+    if(d==='toggle') playing=!playing;
+    if(d==='prev') play(cur-1);
+    if(d==='next') play(cur+1);
+    if(d==='open') full=true;
+    if(d==='back') full=false;
+    render(d==='open'?'.now [data-do=toggle]':d==='back'?'#open':null);
+  }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key===' '){e.preventDefault();playing=!playing;render();return}
+  if(e.key==='Escape'){ if(full){full=false;render('#open')} else {tab='Inicio';render('[data-tab="Inicio"]')} return }
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!dir) return;
+  e.preventDefault();
+  const all=[...document.querySelectorAll('button')].filter(b=>b.offsetParent);
+  const from=document.activeElement.tagName==='BUTTON'?document.activeElement:null;
+  if(!from){all[0].focus();return}
+  const mid=el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};
+  const [x,y]=mid(from);
+  let best,score=Infinity;
+  for(const b of all){
+    if(b===from) continue;
+    const [bx,by]=mid(b), ahead=(bx-x)*dir[0]+(by-y)*dir[1], side=Math.abs((bx-x)*dir[1])+Math.abs((by-y)*dir[0]);
+    if(ahead>1 && ahead+side*3<score){score=ahead+side*3;best=b}
+  }
+  best?.focus(); best?.scrollIntoView({block:'nearest'});
+});
+setInterval(()=>{
+  $('#clock').textContent=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+  if(!playing) return;
+  if(++pos>=media[cur].d){play(cur+1);render();return}
+  if(full) $('#prog').innerHTML=progress();
+  $('#mini small').textContent=`${media[cur].a} · ${fmt(pos)}`;
+},1000);
+render('[data-tab="Inicio"]');
+</script>
+</html>
