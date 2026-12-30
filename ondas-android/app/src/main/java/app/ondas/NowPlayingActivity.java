@@ -22,6 +22,7 @@ import android.view.View;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -36,12 +37,12 @@ public class NowPlayingActivity extends Activity {
     private Ui.Art art;
     private SeekBar bar;
     private ScrollView scroll;
-    private Button play;
+    private ImageButton play;
     private Track shown;
     private Lyrics lyrics;
     private ImageView backdrop;
     private Object blurred;
-    private Button again;
+    private ImageButton again;
     private boolean dragging;
     private int line = -2;
 
@@ -101,13 +102,13 @@ public class NowPlayingActivity extends Activity {
 
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(Ui.button(this, "⏮", v -> { if (service() != null) service().skip(-1); }));
-        controls.addView(Ui.button(this, "−15", v -> jump(-15000)));
-        play = Ui.button(this, "▶", v -> { if (service() != null) service().toggle(); });
+        controls.addView(Ui.iconButton(this, R.drawable.ic_prev, "Anterior", v -> { if (service() != null) service().skip(-1); }));
+        controls.addView(Ui.iconButton(this, R.drawable.ic_back, "Atrasar 15 segundos", v -> jump(-15000)));
+        play = Ui.iconButton(this, R.drawable.ic_play, "Reproducir o pausar", v -> { if (service() != null) service().toggle(); });
         controls.addView(play);
-        controls.addView(Ui.button(this, "+15", v -> jump(15000)));
-        controls.addView(Ui.button(this, "⏭", v -> { if (service() != null) service().skip(1); }));
-        again = Ui.button(this, "", v -> { PlayerService.repeat = !PlayerService.repeat; showRepeat(); });
+        controls.addView(Ui.iconButton(this, R.drawable.ic_forward, "Adelantar 15 segundos", v -> jump(15000)));
+        controls.addView(Ui.iconButton(this, R.drawable.ic_next, "Siguiente", v -> { if (service() != null) service().skip(1); }));
+        again = Ui.iconButton(this, R.drawable.ic_repeat, "Repetir", v -> { PlayerService.repeat = !PlayerService.repeat; showRepeat(); });
         showRepeat();
         controls.addView(again);
         root.addView(controls);
@@ -130,8 +131,9 @@ public class NowPlayingActivity extends Activity {
     }
 
     private void showRepeat() {
-        again.setText(PlayerService.repeat ? "Repetir ✓" : "Repetir");
-        again.setTextColor(PlayerService.repeat ? Ui.ACCENT : Ui.TEXT);
+        again.setColorFilter(PlayerService.repeat ? Ui.ACCENT : Ui.TEXT);
+        again.setSelected(PlayerService.repeat);
+        again.setContentDescription(PlayerService.repeat ? "Repetir activado" : "Repetir desactivado");
     }
 
     @Override protected void onResume() { super.onResume(); tick.run(); }
@@ -160,7 +162,7 @@ public class NowPlayingActivity extends Activity {
         time.setText(clock(pos) + " / " + clock(s == null ? 0 : s.duration()));
         bar.setMax(s == null ? 0 : s.duration());
         if (!dragging) bar.setProgress(pos);
-        play.setText(s != null && s.isPlaying() ? "⏸" : "▶");
+        play.setImageResource(s != null && s.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
         if (lyrics == null || !lyrics.synced) return;
         int i = lyrics.indexAt(pos);
         if (i != line) draw(i);

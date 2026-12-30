@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><span class="logo">◉ Sonara</span><button data-tab="m">Música</button><button data-tab="v">Videos</button><button data-do="phone">Del celular</button><button data-do="scan">Buscar de nuevo</button></header>
+<header><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z"/></svg> Sonara</span><button data-tab="m"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6a4 4 0 1 0 2 3.4V7h4V3z"/></svg> Música</button><button data-tab="v"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v4l6-4v12l-6-4v4H3z"/></svg> Videos</button><button data-do="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM7 5v13h10V5z"/></svg> Del celular</button><button data-do="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 7.7 10h-2.2A6 6 0 1 1 12 6c1.6 0 3.1.7 4.2 1.8L13 11h7V4l-2.4 2.4A8 8 0 0 0 12 4z"/></svg> Buscar de nuevo</button></header>
 <main id="library"></main>
 <section id="phone" hidden>
   <p>En el celular: Sonara → A la tele → Compartir mi música. Escribe aquí lo que muestra.</p>
@@ -17,14 +17,14 @@
 </section>
 <section id="now" hidden>
   <div id="backdrop"></div>
-  <div class="song"><div id="art" class="art">♪</div><h1 id="title"></h1></div>
+  <div class="song"><div id="art" class="art"></div><h1 id="title"></h1></div>
   <div id="words"></div>
 </section>
 <video id="player"></video>
 <footer id="bar" hidden>
   <button class="progress" data-do="bar" aria-label="Barra de tiempo"><i id="progress"></i></button>
   <span id="name"></span><span id="time"></span>
-  <button data-do="prev">⏮</button><button data-do="back">−15</button><button data-do="toggle" id="toggle">▶</button><button data-do="forward">+15</button><button data-do="next">⏭</button><button data-do="repeat" id="repeat">Repetir</button><button data-do="open">Ahora suena</button>
+  <button data-do="prev" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button data-do="back" aria-label="Atrasar 15 segundos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6v12l-8.5-6zM21 6v12l-8.5-6z"/></svg> <small>15</small></button><button data-do="toggle" id="toggle" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><button data-do="forward" aria-label="Adelantar 15 segundos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg> <small>15</small></button><button data-do="next" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button><button data-do="repeat" id="repeat" aria-label="Repetir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button><button data-do="open">Ahora suena</button>
 </footer>
 <script src="lyrics.js"></script>
 <script src="app.js"></script>

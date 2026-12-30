@@ -43,11 +43,13 @@ function finish() {
 }
 
 // ---------- biblioteca ----------
+var ICONS = { play: 'M8 5v14l11-7z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z', note: 'M12 3v10.6a4 4 0 1 0 2 3.4V7h4V3z' };
+function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
 function paint(el, t) {
   var hue = 0;
   for (var i = 0; i < t.title.length; i++) hue = (hue * 31 + t.title.charCodeAt(i)) % 360;
   el.style.background = 'linear-gradient(140deg,hsl(' + hue + ',65%,52%),hsl(' + (hue + 60) % 360 + ',55%,24%))';
-  el.textContent = t.kind === 'v' ? '▶' : '♪';
+  el.innerHTML = icon(t.kind === 'v' ? 'play' : 'note');
 }
 function show(message) {
   var box = $('#library');
@@ -224,7 +226,7 @@ player.ontimeupdate = function () {
   $('#progress').style.width = (player.duration ? player.currentTime / player.duration * 100 : 0) + '%';
   if (lyrics) { var i = Lyrics.indexAt(lyrics, player.currentTime * 1000); if (i !== line) draw(i); }
 };
-player.onplay = player.onpause = function () { $('#toggle').textContent = player.paused ? '▶' : '⏸'; };
+player.onplay = player.onpause = function () { $('#toggle').innerHTML = icon(player.paused ? 'play' : 'pause'); };
 player.onended = function () { if (repeat) { player.currentTime = 0; start(); } else play(index + 1); };
 player.onerror = function () { if (queue[index]) $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
 
@@ -248,7 +250,7 @@ document.addEventListener('click', function (e) {
   else if (d === 'open') open(true);
   else if (d === 'back') seek(-15);
   else if (d === 'forward') seek(15);
-  else if (d === 'repeat') { repeat = !repeat; b.textContent = repeat ? 'Repetir ✓' : 'Repetir'; b.className = repeat ? 'on' : ''; }
+  else if (d === 'repeat') { repeat = !repeat; b.className = repeat ? 'on' : ''; }
   else if (d === 'bar' && e.detail && player.duration) { // clic con el puntero
     var r = b.getBoundingClientRect();
     player.currentTime = (e.clientX - r.left) / r.width * player.duration;

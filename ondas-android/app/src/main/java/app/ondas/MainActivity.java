@@ -19,6 +19,7 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -30,7 +31,8 @@ public class MainActivity extends Activity {
     private boolean videos;
     private GridView grid;
     private TextView empty, nowTitle, nowArtist;
-    private Button musicTab, videoTab, play;
+    private Button musicTab, videoTab;
+    private ImageButton play;
     private LinearLayout mini;
     private Ui.Art nowArt;
     private Track shown;
@@ -49,14 +51,17 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView logo = Ui.bold(Ui.text(this, 20, Ui.ACCENT));
-        logo.setText("◉ Sonara");
+        logo.setText("Sonara");
+        Ui.withIcon(logo, R.drawable.ic_logo);
         logo.setPadding(0, 0, Ui.dp(this, 16), 0);
         header.addView(logo);
         musicTab = Ui.button(this, "Música", v -> show(false));
         videoTab = Ui.button(this, "Videos", v -> show(true));
+        Ui.withIcon(musicTab, R.drawable.ic_note);
+        Ui.withIcon(videoTab, R.drawable.ic_video);
         header.addView(musicTab);
         header.addView(videoTab);
-        header.addView(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))));
+        header.addView(Ui.withIcon(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))), R.drawable.ic_phone));
         root.addView(header);
 
         empty = Ui.text(this, 16, Ui.DIM);
@@ -96,10 +101,10 @@ public class MainActivity extends Activity {
         names.addView(nowArtist);
         song.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         mini.addView(song, new LinearLayout.LayoutParams(0, -2, 1));
-        mini.addView(Ui.button(this, "⏮", v -> { if (PlayerService.current != null) PlayerService.current.skip(-1); }));
-        play = Ui.button(this, "▶", v -> { if (PlayerService.current != null) PlayerService.current.toggle(); });
+        mini.addView(Ui.iconButton(this, R.drawable.ic_prev, "Anterior", v -> { if (PlayerService.current != null) PlayerService.current.skip(-1); }));
+        play = Ui.iconButton(this, R.drawable.ic_play, "Reproducir o pausar", v -> { if (PlayerService.current != null) PlayerService.current.toggle(); });
         mini.addView(play);
-        mini.addView(Ui.button(this, "⏭", v -> { if (PlayerService.current != null) PlayerService.current.skip(1); }));
+        mini.addView(Ui.iconButton(this, R.drawable.ic_next, "Siguiente", v -> { if (PlayerService.current != null) PlayerService.current.skip(1); }));
         root.addView(mini, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
 
@@ -134,7 +139,7 @@ public class MainActivity extends Activity {
         PlayerService s = PlayerService.current;
         mini.setVisibility(s == null || t == null ? View.GONE : View.VISIBLE);
         if (s == null || t == null) return;
-        play.setText(s.isPlaying() ? "⏸" : "▶");
+        play.setImageResource(s.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
         if (t == shown) return;
         shown = t;
         nowArt.show(t);

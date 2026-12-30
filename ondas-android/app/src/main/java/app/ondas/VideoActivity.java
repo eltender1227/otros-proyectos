@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.MediaController;
@@ -27,12 +27,12 @@ public class VideoActivity extends Activity {
         controller.setAnchorView(video);
         video.setMediaController(controller);
         LinearLayout extra = new LinearLayout(this);
-        extra.addView(Ui.button(this, "−15", v -> video.seekTo(Math.max(0, video.getCurrentPosition() - 15000))));
-        extra.addView(Ui.button(this, "+15", v -> video.seekTo(video.getCurrentPosition() + 15000)));
-        Button again = Ui.button(this, "Repetir", null);
+        extra.addView(Ui.iconButton(this, R.drawable.ic_back, "Atrasar 15 segundos", v -> video.seekTo(Math.max(0, video.getCurrentPosition() - 15000))));
+        extra.addView(Ui.iconButton(this, R.drawable.ic_forward, "Adelantar 15 segundos", v -> video.seekTo(video.getCurrentPosition() + 15000)));
+        ImageButton again = Ui.iconButton(this, R.drawable.ic_repeat, "Repetir", null);
         again.setOnClickListener(v -> {
             repeat = !repeat;
-            again.setText(repeat ? "Repetir ✓" : "Repetir");
+            again.setColorFilter(repeat ? Ui.ACCENT : Ui.TEXT);
         });
         extra.addView(again);
         root.addView(extra, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));

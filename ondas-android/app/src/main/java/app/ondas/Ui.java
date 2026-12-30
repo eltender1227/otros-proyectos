@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -87,15 +88,36 @@ final class Ui {
         return b;
     }
 
+    /** Botón solo con icono; la descripción la leen los lectores de pantalla. */
+    static ImageButton iconButton(Context c, int res, String description, View.OnClickListener click) {
+        ImageButton b = new ImageButton(c);
+        b.setImageResource(res);
+        b.setContentDescription(description);
+        b.setBackground(focusable(c, Color.TRANSPARENT));
+        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        b.setMinimumWidth(dp(c, 48));
+        b.setMinimumHeight(dp(c, 48));
+        b.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
+        b.setOnClickListener(click);
+        return b;
+    }
+
+    /** Icono a la izquierda del texto. */
+    static <T extends TextView> T withIcon(T v, int res) {
+        v.setCompoundDrawablesRelativeWithIntrinsicBounds(res, 0, 0, 0);
+        v.setCompoundDrawablePadding(dp(v.getContext(), 6));
+        return v;
+    }
+
     /** Carátula cuadrada: color propio según el título, con la imagen encima si la canción trae una. */
     static final class Art extends FrameLayout {
-        private final TextView icon;
+        private final ImageView icon;
         final ImageView image;
 
         Art(Context c, int iconSp) {
             super(c);
-            icon = text(c, iconSp, TEXT);
-            icon.setGravity(android.view.Gravity.CENTER);
+            icon = new ImageView(c);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             image = new ImageView(c);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             addView(icon, new LayoutParams(-1, -1));
@@ -110,7 +132,7 @@ final class Ui {
                     Color.HSVToColor(new float[] {(hue + 60) % 360, 0.60f, 0.35f})});
             g.setCornerRadius(dp(getContext(), 12));
             setBackground(g);
-            icon.setText(t.video ? "▶" : "♪");
+            icon.setImageResource(t.video ? R.drawable.ic_play : R.drawable.ic_note);
             Covers.load(t, image);
         }
 
@@ -118,6 +140,8 @@ final class Ui {
             int side = MeasureSpec.getSize(w);
             if (MeasureSpec.getMode(h) != MeasureSpec.UNSPECIFIED) side = Math.min(side, MeasureSpec.getSize(h));
             int exact = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
+            int margin = side * 3 / 10;
+            icon.setPadding(margin, margin, margin, margin);
             super.onMeasure(exact, exact);
         }
     }
