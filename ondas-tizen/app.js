@@ -162,6 +162,36 @@ function showWords() {
   $('#showwords').className = on ? 'on' : '';
   $('#words').className = has && on ? '' : 'off'; // el CSS desliza la carátula y desvanece la letra
   line = -2;
+  var timed = has && on && !!lyrics && lyrics.synced;
+  $('#showsync').hidden = !timed;
+  if (!timed) $('#sync').hidden = true;
+  showOffset();
+}
+
+// ---------- letra: sincronizar ----------
+// Cada canción guarda su ajuste en milisegundos; positivo = la letra sale antes.
+var offset = 0;
+function offsets() {
+  try { return JSON.parse(localStorage.sync || '{}'); } catch (e) { return {}; }
+}
+function songKey(t) { return t.title + '|' + (t.artist || ''); }
+function setOffset(ms) {
+  var saved = offsets();
+  offset = Math.max(-30000, Math.min(30000, ms));
+  if (offset) saved[songKey(queue[index])] = offset; else delete saved[songKey(queue[index])];
+  try { localStorage.sync = JSON.stringify(saved); } catch (e) { /* sin espacio */ }
+  showOffset();
+  draw(Lyrics.indexAt(lyrics, player.currentTime * 1000 + offset));
+}
+function showOffset() {
+  $('#offset').textContent = offset ? 'Letra ' + (offset > 0 ? 'adelantada ' : 'atrasada ')
+    + String(Math.abs(offset) / 1000).replace('.', ',') + ' s' : 'Letra sin ajuste';
+  $('#showsync').className = $('#sync').hidden ? '' : 'on';
+}
+function openSync(yes) {
+  $('#sync').hidden = !yes;
+  showOffset();
+  (yes ? $('[data-do="sooner"]') : $('#showsync')).focus();
 }
 
 // ---------- playlist ----------
@@ -235,6 +265,7 @@ function get(uri, type, ok, fail) {
 function loadLyrics(t) {
   lyrics = null;
   line = -2;
+  offset = offsets()[songKey(t)] || 0;
   $('#words').textContent = '';
   function use(raw) {
     if (queue[index] !== t) return;
@@ -247,7 +278,7 @@ function loadLyrics(t) {
       $('#words').appendChild(d);
     });
     showWords();
-    draw(Lyrics.indexAt(lyrics, player.currentTime * 1000));
+    draw(Lyrics.indexAt(lyrics, player.currentTime * 1000 + offset));
   }
   function embedded() { get(t.uri, 'arraybuffer', function (b) { use(b && Lyrics.fromAudio(b)); }, function () { use(null); }); }
   if (t.lrc) get(t.lrc, 'text', function (raw) { if (raw) use(raw); else embedded(); }, embedded);
@@ -265,7 +296,7 @@ function clock(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + ('
 player.ontimeupdate = function () {
   $('#time').textContent = clock(player.currentTime) + ' / ' + clock(player.duration);
   $('#progress').style.width = (player.duration ? player.currentTime / player.duration * 100 : 0) + '%';
-  if (lyrics) { var i = Lyrics.indexAt(lyrics, player.currentTime * 1000); if (i !== line) draw(i); }
+  if (lyrics) { var i = Lyrics.indexAt(lyrics, player.currentTime * 1000 + offset); if (i !== line) draw(i); }
 };
 player.onplay = player.onpause = function () { waves(!player.paused); $('#toggle').innerHTML = icon(player.paused ? 'play' : 'pause'); };
 player.onended = function () { if (repeat) { player.currentTime = 0; start(); } else play(index + 1); };
@@ -328,6 +359,10 @@ document.addEventListener('click', function (e) {
     try { localStorage.words = wantsWords() ? 'no' : 'si'; } catch (e) { /* sin espacio */ }
     showWords();
   }
+  else if (d === 'sync') openSync($('#sync').hidden);
+  else if (d === 'sooner') setOffset(offset + 250);
+  else if (d === 'later') setOffset(offset - 250);
+  else if (d === 'zero') setOffset(0);
   else if (d === 'back') seek(-15);
   else if (d === 'forward') seek(15);
   else if (d === 'repeat') { repeat = !repeat; b.className = repeat ? 'on' : ''; }
@@ -359,7 +394,8 @@ document.addEventListener('keydown', function (e) {
   else if ((k === 37 || k === 39) && document.activeElement.getAttribute('data-do') === 'bar') { e.preventDefault(); seek(k === 37 ? -15 : 15); }
   else if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
   else if (k === 10009 || k === 27) { // Atrás
-    if (!$('#now').hidden) open(false);
+    if (!$('#now').hidden && !$('#sync').hidden) openSync(false);
+    else if (!$('#now').hidden) open(false);
     else if (!$('#phone').hidden) phone(false);
     else if (window.tizen) tizen.application.getCurrentApplication().exit();
   }

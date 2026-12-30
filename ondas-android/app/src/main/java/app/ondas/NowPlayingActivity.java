@@ -46,7 +46,11 @@ public class NowPlayingActivity extends Activity {
     private Track shown;
     private Lyrics lyrics;
     private ImageButton add, textButton;
-    private LinearLayout page, controls;
+    private LinearLayout page, controls, syncRow;
+    private ImageButton syncButton;
+    private TextView offsetText;
+    private int offset; // ms; positivo = la letra sale antes
+    private boolean syncing;
     private boolean quiet;
     private int swallowed;
     private ImageView backdrop;
@@ -105,6 +109,24 @@ public class NowPlayingActivity extends Activity {
         body.addView(scroll, wide ? new LinearLayout.LayoutParams(0, -1, 3) : new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        syncRow = new LinearLayout(this);
+        syncRow.setGravity(Gravity.CENTER);
+        syncRow.setVisibility(View.GONE);
+        offsetText = Ui.text(this, 13, Ui.ACCENT);
+        offsetText.setGravity(Gravity.CENTER);
+        syncRow.addView(Ui.button(this, "Atrasar", v -> setOffset(offset - 250)));
+        syncRow.addView(offsetText, new LinearLayout.LayoutParams(Ui.dp(this, 90), -2));
+        syncRow.addView(Ui.button(this, "Adelantar", v -> setOffset(offset + 250)));
+        syncRow.addView(Ui.button(this, "Cero", v -> setOffset(0)));
+        for (int i = 0; i < syncRow.getChildCount(); i++) if (syncRow.getChildAt(i) instanceof Button) {
+            Button b = (Button) syncRow.getChildAt(i);
+            b.setTextSize(14);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            b.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 9), 0);
+        }
+        root.addView(syncRow, new LinearLayout.LayoutParams(-1, -2));
+
         bar = new SeekBar(this);
         bar.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
         bar.setThumbTintList(ColorStateList.valueOf(Ui.ACCENT));
@@ -149,6 +171,9 @@ public class NowPlayingActivity extends Activity {
         });
         textButton.setVisibility(View.GONE);
         controls.addView(textButton);
+        syncButton = Ui.iconButton(this, R.drawable.ic_sync, "Sincronizar la letra", v -> { syncing = !syncing; showSync(); });
+        syncButton.setVisibility(View.GONE);
+        controls.addView(syncButton);
         for (int i = 0; i < controls.getChildCount(); i++) {
             View b = controls.getChildAt(i);
             b.setMinimumWidth(0);
@@ -178,6 +203,7 @@ public class NowPlayingActivity extends Activity {
         TransitionManager.beginDelayedTransition(page);
         time.setVisibility(hidden ? View.GONE : View.VISIBLE);
         controls.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        showSync();
     }
 
     private void wake() {
@@ -250,7 +276,7 @@ public class NowPlayingActivity extends Activity {
         play.setImageResource(s != null && s.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
         waves.setPlaying(s != null && s.isPlaying());
         if (lyrics == null || !lyrics.synced) return;
-        int i = lyrics.indexAt(pos);
+        int i = lyrics.indexAt(pos + offset);
         if (i != line) draw(i);
     }
 
@@ -302,6 +328,31 @@ public class NowPlayingActivity extends Activity {
             line = -2;
             draw(-1);
         }
+        showSync();
+    }
+
+    /** Ajuste de la letra: solo si tiene tiempos y se está viendo. Cada canción guarda el suyo. */
+    private void showSync() {
+        boolean can = lyrics != null && lyrics.synced && wantsLyrics();
+        syncButton.setVisibility(can ? View.VISIBLE : View.GONE);
+        syncButton.setColorFilter(syncing ? Ui.ACCENT : Ui.TEXT);
+        syncRow.setVisibility(can && syncing && !quiet ? View.VISIBLE : View.GONE);
+        String seconds = String.valueOf(Math.abs(offset) / 1000f).replace('.', ',') + " s";
+        offsetText.setText(offset == 0 ? "Letra\nsin ajuste" : (offset > 0 ? "Adelantada\n" : "Atrasada\n") + seconds);
+    }
+
+    private SharedPreferences offsets() { return getSharedPreferences("sync", MODE_PRIVATE); }
+
+    private static String key(Track t) { return t.title + "|" + t.artist; }
+
+    private void setOffset(int ms) {
+        offset = Math.max(-30000, Math.min(30000, ms));
+        if (shown != null) {
+            if (offset == 0) offsets().edit().remove(key(shown)).apply();
+            else offsets().edit().putInt(key(shown), offset).apply();
+        }
+        showSync();
+        refresh();
     }
 
     private void showInList() {
@@ -322,6 +373,7 @@ public class NowPlayingActivity extends Activity {
     private void load(Track t) {
         shown = t;
         showInList();
+        offset = offsets().getInt(key(t), 0);
         title.setText(t.title);
         artist.setText(t.artist);
         art.show(t);

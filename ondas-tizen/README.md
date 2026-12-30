@@ -1,6 +1,6 @@
 # Sonara TV para Tizen (teles Samsung)
 
-Versión de prueba 0.18. **No se ha probado en una tele.**
+Versión de prueba 0.19. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).

@@ -59,3 +59,7 @@ html.quiet #waves { top: 280px; }
 .song.enter h1 { animation: appear .5s ease; }
 @keyframes cover { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+#sync { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; background: #171a22; border-radius: 20px; padding: 12px 20px; white-space: nowrap; }
+#offset { width: 380px; text-align: center; color: #ffb547; }
+#showsync.on { color: #ffb547; background: #2a2f3b; }
+html.quiet #sync { visibility: hidden; }
