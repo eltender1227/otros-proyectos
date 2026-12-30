@@ -78,9 +78,6 @@ public class NowPlayingActivity extends Activity {
         song.addView(title, new LinearLayout.LayoutParams(-1, -2));
         song.addView(artist, new LinearLayout.LayoutParams(-1, -2));
         waves = new Waves(this);
-        // en un teléfono acostado no caben
-        if (!wide || getResources().getConfiguration().screenHeightDp >= 480)
-            song.addView(waves, new LinearLayout.LayoutParams(-1, Ui.dp(this, 40)));
         body.addView(song, wide ? new LinearLayout.LayoutParams(0, -1, 2) : new LinearLayout.LayoutParams(-1, -2));
 
         words = Ui.text(this, 20, Ui.DIM);
@@ -144,6 +141,9 @@ public class NowPlayingActivity extends Activity {
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         backdrop.setAlpha(0.4f);
         screen.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+        // en medio de la pantalla, detrás de la carátula y la letra
+        waves.setAlpha(0.3f);
+        screen.addView(waves, new FrameLayout.LayoutParams(-1, Ui.dp(this, 260), Gravity.CENTER_VERTICAL));
         screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
         setContentView(screen);
         play.requestFocus();
@@ -214,7 +214,13 @@ public class NowPlayingActivity extends Activity {
             copy.setBounds(0, 0, 48, 48);
             copy.draw(canvas);
         }
-        backdrop.setImageBitmap(Blur.soften(small, 4, 3));
+        Bitmap soft = Blur.soften(small, 4, 3);
+        backdrop.setImageBitmap(soft);
+        // las ondas toman el color del fondo, un poco más vivo para que se noten
+        float[] hsv = new float[3];
+        Color.colorToHSV(Bitmap.createScaledBitmap(soft, 1, 1, true).getPixel(0, 0), hsv);
+        hsv[2] = Math.max(hsv[2], 0.85f);
+        waves.setColor(Color.HSVToColor(hsv));
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("player", MODE_PRIVATE); }

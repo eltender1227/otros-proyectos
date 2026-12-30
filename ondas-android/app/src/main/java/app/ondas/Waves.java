@@ -8,7 +8,7 @@ import android.view.View;
 
 /** Barras que se mueven mientras suena. Son un adorno: no miden el audio (eso pediría permiso de micrófono). */
 final class Waves extends View {
-    private static final int BARS = 32;
+    private static final int BARS = 48;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean playing;
 
@@ -18,6 +18,11 @@ final class Waves extends View {
         paint.setStrokeCap(Paint.Cap.ROUND);
     }
 
+    void setColor(int color) {
+        paint.setColor(color);
+        invalidate();
+    }
+
     void setPlaying(boolean now) {
         if (now == playing) return;
         playing = now;
@@ -25,7 +30,7 @@ final class Waves extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        float step = Math.min(getWidth() / (float) BARS, Ui.dp(getContext(), 7));
+        float step = getWidth() / (float) BARS;
         float left = (getWidth() - step * BARS) / 2 + step / 2, middle = getHeight() / 2f;
         double t = SystemClock.uptimeMillis() / 1000.0;
         paint.setStrokeWidth(step * 0.6f);

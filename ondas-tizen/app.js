@@ -50,6 +50,7 @@ function paint(el, t) {
   for (var i = 0; i < t.title.length; i++) hue = (hue * 31 + t.title.charCodeAt(i)) % 360;
   el.style.background = 'linear-gradient(140deg,hsl(' + hue + ',65%,52%),hsl(' + (hue + 60) % 360 + ',55%,24%))';
   el.innerHTML = icon(t.kind === 'v' ? 'play' : 'note');
+  return hue;
 }
 function show(message) {
   var box = $('#library');
@@ -193,7 +194,7 @@ function play(i) {
   start();
   $('#bar').hidden = false;
   $('#name').textContent = $('#title').textContent = t.title;
-  paint($('#art'), t);
+  $('#waves').style.color = 'hsl(' + paint($('#art'), t) + ',65%,55%)';
   markFav();
   $('#backdrop').style.background = $('#art').style.background;
   document.body.className = t.kind === 'v' ? 'video' : '';
@@ -267,7 +268,7 @@ player.onended = function () { if (repeat) { player.currentTime = 0; start(); } 
 player.onerror = function () { if (queue[index]) $('#name').textContent = 'No se pudo reproducir: ' + queue[index].title; };
 
 // ---------- ondas: barras que se mueven mientras suena ----------
-for (var w = 0; w < 32; w++) {
+for (var w = 0; w < 64; w++) {
   var wave = document.createElement('i');
   wave.style.animationDuration = (0.35 + (w * 7 % 11) / 20) + 's';
   wave.style.animationDelay = -(w * 5 % 13) / 10 + 's';
