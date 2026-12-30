@@ -1,0 +1,5 @@
+#!/bin/sh
+[ "$1" = prereqs ] && exit 0
+. /usr/share/initramfs-tools/hook-functions
+copy_exec /usr/bin/mount /usr/bin/sonara-mount
+for m in isofs squashfs overlay loop sr_mod cdrom; do manual_add_modules $m; done

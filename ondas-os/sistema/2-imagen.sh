@@ -1,9 +1,10 @@
 #!/bin/bash
-# Convierte la base de 1-base.sh en un disco que arranca. Uso (como root): 2-imagen.sh CARPETA ELECTRON_LINUX
-# Deja CARPETA/sonara-os.img. Con VIRTUAL=1 no lleva los controladores de equipos reales (para VirtualBox).
+# Convierte la base de 1-base.sh en un ISO que arranca e instala. Uso (como root): 2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER
+# YTLOADER: carpeta con el código de YTLoader. Deja CARPETA/Sonara-OS.iso.
+# Con VIRTUAL=1 deja Sonara-OS-VirtualBox.iso, más liviano: sin los controladores de equipos reales.
 set -euo pipefail
-aqui=$(cd "$(dirname "$0")" && pwd); cd "$1"; electron=$(realpath "$2")
-base=$PWD; root=$PWD/root; img=$PWD/sonara-os.img
+aqui=$(cd "$(dirname "$0")" && pwd); cd "$1"; electron=$(realpath "$2") ytloader=$(realpath "$3")
+base=$PWD; root=$PWD/root; iso=$PWD/Sonara-OS${VIRTUAL:+-VirtualBox}.iso
 node "$aqui/app/armar.js" "$PWD/app" > /dev/null
 
 # ---------- app ----------
@@ -40,10 +41,15 @@ done
 cd "$base"
 dentro id sonara > /dev/null 2>&1 || dentro useradd -m -s /usr/sbin/nologin -G audio,video,input,render sonara
 dentro passwd -l root > /dev/null
+# YTLoader va en la carpeta del usuario porque guarda su configuración al lado
+y="$root/home/sonara/.local/share/YTLoader"; rm -rf "$y"; mkdir -p "$y"
+cp -r "$ytloader"/{YTLoader.pyw,ytl_mds,idiomas,temas,listas,juego,banner.png,icon.ico,icon.png} "$y/"; find "$y" -name __pycache__ -prune -exec rm -rf {} +
+python3 -m pip install -q --no-deps --no-compile --upgrade --target "$root/usr/local/lib/python3.12/dist-packages" yt-dlp yt-dlp-ejs
+rm -rf "$root/usr/local/lib/python3.12/dist-packages/"{bin,share}
 mkdir -p "$root/home/sonara/"{Música,Videos,.config} "$root/media"
 printf 'XDG_MUSIC_DIR="$HOME/Música"\nXDG_VIDEOS_DIR="$HOME/Videos"\n' > "$root/home/sonara/.config/user-dirs.dirs"
 dentro chown -R sonara:sonara /home/sonara
-dentro systemctl -q enable sonara.service sonara-apagar.path sonara-reiniciar.path sonara-practica.service NetworkManager.service
+dentro systemctl -q enable sonara.service sonara-apagar.path sonara-reiniciar.path sonara-practica.service sonara-terminal.path sonara-instalar.path sonara-panico.path sonara-fallo.service NetworkManager.service
 dentro systemctl -q disable hostapd.service 2>/dev/null || true
 dentro systemctl -q mask hostapd.service getty@tty1.service NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer
 dentro systemctl -q set-default graphical.target
@@ -53,56 +59,98 @@ printf 'MODULES=list\nFSTYPE=ext4\n' > "$root/etc/initramfs-tools/conf.d/sonara"
 printf '%s\n' ahci ata_piix ata_generic pata_acpi nvme vmd sd_mod usb_storage uas xhci_pci ehci_pci ohci_pci uhci_hcd sdhci_pci sdhci_acpi mmc_block \
   virtio_pci virtio_blk virtio_scsi mptspi ext4 usbhid hid_generic bochs vmwgfx virtio_gpu > "$root/etc/initramfs-tools/modules"
 dentro update-initramfs -u
+# lo que ningún programa de aquí usa
+rm -rf "$root"/usr/lib/udev/hwdb.d "$root"/etc/udev/hwdb.d "$root"/usr/libexec/gcc "$root"/usr/share/{poppler,ghostscript,lintian,bug} "$root"/var/lib/dpkg/info "$root"/usr/share/fonts/{X11,type1,opentype} "$root"/usr/share/grub "$root"/usr/share/libwacom
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/apt/*.bin "$root"/usr/share/icons/{Humanity*,ubuntu-mono*} "$root"/usr/share/icons/Adwaita/*x* "$root"/boot/System.map-* "$root"/etc/resolv.conf
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 umount "$root"/{sys,proc,dev}
 
-# ---------- disco: arranque BIOS + UEFI (con Secure Boot) + sistema ----------
-# Cada partición se crea en su archivo y se copia a su lugar: así no hacen falta discos virtuales.
+# ---------- VirtualBox: una copia (enlaces, no ocupa) sin firmware ni controladores de equipos reales ----------
 trap - EXIT
-cat > boot.cfg <<'CFG'
+if [ -n "${VIRTUAL:-}" ]; then
+  rm -rf virtual; cp -al root virtual; root=$PWD/virtual
+  find "$root/usr/lib/firmware" -mindepth 1 -maxdepth 1 ! -name 'regulatory.db*' -exec rm -rf {} +
+  for k in "$root"/usr/lib/modules/*/; do
+    ( cd "$k/kernel"; find drivers/net/wireless -mindepth 1 -maxdepth 1 ! -name virtual ! -name Kconfig -exec rm -rf {} +
+      find drivers/net/ethernet -mindepth 1 -maxdepth 1 ! -name intel ! -name amd ! -name realtek -exec rm -rf {} +
+      rm -rf drivers/{media,bluetooth,hwmon,mtd,platform,infiniband,nfc,mfd,power,video/fbdev,net/{usb,wwan,can,dsa,phy,fddi,arcnet,hamradio}} \
+        drivers/gpu/drm/{amd,i915,xe,nouveau,radeon} drivers/net/ethernet/intel/{ice,i40e,iavf,ixgbe,ixgbevf,fm10k,idpf,libeth,igc} \
+        sound/{soc,firewire,isa,pcmcia,xen} net/{netfilter/ipvs,bluetooth,nfc,can,x25,rose,netrom,ax25,mpls,smc,9p,mac802154,ieee802154,sunrpc,rxrpc} \
+        fs/{nfs,nfsd,smb,cifs,lockd,ntfs,hfs,hfsplus,ufs,minix,affs,befs,bfs,efs,erofs,romfs,hpfs,omfs,qnx4,qnx6,sysv,adfs,freevxfs,jffs2,9p,netfs} )
+    cp --remove-destination "$k"/modules.dep "$k"/modules.dep.copia; rm "$k"/modules.{dep,dep.bin,alias,alias.bin,symbols,symbols.bin,softdep,devname}; mv "$k"/modules.dep.copia "$k"/modules.dep
+    dentro depmod "$(basename "$k")"
+  done
+fi
+
+# ---------- arranque del sistema instalado: BIOS + UEFI con Secure Boot (lo usa sonara-instalar) ----------
+boot=$root/usr/share/sonara/arranque; rm -rf "$boot"; mkdir -p "$boot"
+kernel="quiet splash loglevel=2 vt.global_cursor_default=0 systemd.show_status=false${EXTRA:+ $EXTRA}"
+cat > "$boot/grub.cfg" <<CFG
 set timeout=0
 set default=0
 search --no-floppy --label SONARA --set=root
 menuentry "Sonara OS" {
-  linux /boot/vmlinuz root=LABEL=SONARA ro quiet splash loglevel=2 vt.global_cursor_default=0 systemd.show_status=false EXTRA
+  linux /boot/vmlinuz root=LABEL=SONARA ro $kernel
   initrd /boot/initrd.img
 }
 CFG
-sed -i "s| EXTRA|${EXTRA:+ $EXTRA}|" boot.cfg
-mkdir -p "$root/boot/grub"; cp boot.cfg "$root/boot/grub/grub.cfg"
-if [ -n "${VIRTUAL:-}" ]; then # se apartan y al final vuelven a la base
-  rm -rf aparte; mkdir aparte; mv "$root/usr/lib/firmware" aparte/
-  trap 'rm -rf "$root/usr/lib/firmware"; mv aparte/firmware "$root/usr/lib/"; rmdir aparte' EXIT
-  mkdir "$root/usr/lib/firmware"; cp -a aparte/firmware/regulatory.db* "$root/usr/lib/firmware/"
-fi
-size=$(($(du -sm "$root" | cut -f1) * 115 / 100 + 300))
-rm -f "$img" p2.img p3.img
-truncate -s 64M p2.img; mkfs.vfat -F 32 -n SONARA-EFI p2.img > /dev/null
-mmd -i p2.img ::/EFI ::/EFI/BOOT ::/EFI/ubuntu
-mcopy -i p2.img "$root/usr/lib/shim/shimx64.efi.signed.latest" ::/EFI/BOOT/BOOTX64.EFI
-mcopy -i p2.img "$root/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" ::/EFI/BOOT/grubx64.efi
-mcopy -i p2.img "$root/usr/lib/shim/mmx64.efi" ::/EFI/BOOT/mmx64.efi
-mcopy -i p2.img boot.cfg ::/EFI/ubuntu/grub.cfg
-truncate -s ${size}M p3.img; mkfs.ext4 -q -L SONARA -m 1 -d "$root" p3.img
-truncate -s $((size + 68))M "$img"
-sgdisk -n1:2048:+1M -t1:ef02 -n2:4096:+64M -t2:ef00 -c2:EFI -n3:135168:+${size}M -t3:8300 -c3:SONARA "$img" > /dev/null
-dd if=p2.img of="$img" bs=512 seek=4096 conv=notrunc,sparse status=none
-dd if=p3.img of="$img" bs=1M seek=66 conv=notrunc,sparse status=none
-rm p2.img p3.img
-
-# arranque BIOS: lo mismo que hace grub-bios-setup, con la segunda parte en el sector 2048
-grub-mkimage -d "$root/usr/lib/grub/i386-pc" -O i386-pc -o core.img -p '(hd0,gpt3)/boot/grub' \
+truncate -s 64M "$boot/efi.img"; mkfs.vfat -F 32 -n SONARA-EFI "$boot/efi.img" > /dev/null
+mmd -i "$boot/efi.img" ::/EFI ::/EFI/BOOT ::/EFI/ubuntu
+mcopy -i "$boot/efi.img" "$root/usr/lib/shim/shimx64.efi.signed.latest" ::/EFI/BOOT/BOOTX64.EFI
+mcopy -i "$boot/efi.img" "$root/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" ::/EFI/BOOT/grubx64.efi
+mcopy -i "$boot/efi.img" "$root/usr/lib/shim/mmx64.efi" ::/EFI/BOOT/mmx64.efi
+mcopy -i "$boot/efi.img" "$boot/grub.cfg" ::/EFI/ubuntu/grub.cfg
+pc="$root/usr/lib/grub/i386-pc"
+grub-mkimage -d "$pc" -O i386-pc -o "$boot/core.bin" -p '(hd0,gpt3)/boot/grub' \
   biosdisk part_gpt ext2 normal linux search search_label echo all_video gzio
-python3 - "$root/usr/lib/grub/i386-pc/boot.img" core.img "$img" <<'PY'
+# lo mismo que hace grub-bios-setup, con la segunda parte en el sector 2048
+python3 - "$pc/boot.img" "$boot" <<'PY'
 import struct, sys
-boot, core = bytearray(open(sys.argv[1], 'rb').read()), bytearray(open(sys.argv[2], 'rb').read())
+boot = bytearray(open(sys.argv[1], 'rb').read())
+core = bytearray(open(sys.argv[2] + '/core.bin', 'rb').read())
 assert len(boot) == 512 and len(core) < 1024 * 1024
 boot[0x5c:0x64] = struct.pack('<Q', 2048)
 core[500:508] = struct.pack('<Q', 2049)
-with open(sys.argv[3], 'r+b') as disk:
-    old = disk.read(512)
-    disk.seek(0); disk.write(boot[:440] + old[440:])
-    disk.seek(2048 * 512); disk.write(core)
+open(sys.argv[2] + '/mbr.bin', 'wb').write(boot[:440])
+open(sys.argv[2] + '/core.bin', 'wb').write(core)
 PY
-echo "Listo: $img ($(du -m "$img" | cut -f1) MB)"
+
+# ---------- ISO: arranca igual desde un disco o grabado en una memoria USB ----------
+rm -rf iso efi-iso.img "$iso"; mkdir -p iso/sonara iso/boot/grub
+cp -L "$root/boot/vmlinuz" "$root/boot/initrd.img" iso/sonara/
+du -sk --exclude="$root/boot" "$root" | cut -f1 > iso/sonara/tamano
+mksquashfs "$root" iso/sonara/sistema.squashfs -noappend -comp xz -b 1M -Xbcj x86 -no-progress -quiet -wildcards -e 'boot/*' 'usr/lib/grub/*' 'usr/lib/shim/*'
+cat > iso/boot/grub/grub.cfg <<CFG
+search --no-floppy --file /sonara/sistema.squashfs --set=root
+search --no-floppy --label SONARA --set=instalado
+set timeout=0
+set default=0
+menuentry "Sonara OS: instalar o probar" {
+  linux /sonara/vmlinuz boot=sonara $kernel
+  initrd /sonara/initrd.img
+}
+if [ -n "\$instalado" ]; then
+  set timeout=6
+  set default=1
+  menuentry "Sonara OS instalado en este equipo" {
+    set root=\$instalado
+    linux /boot/vmlinuz root=LABEL=SONARA ro $kernel
+    initrd /boot/initrd.img
+  }
+fi
+CFG
+grub-mkimage -d "$pc" -O i386-pc-eltorito -o iso/boot/grub/bios.img -p /boot/grub \
+  biosdisk iso9660 part_gpt part_msdos ext2 normal linux search search_label search_fs_file test echo all_video gzio
+truncate -s 8M efi-iso.img; mkfs.vfat -n SONARA-ISO efi-iso.img > /dev/null
+mmd -i efi-iso.img ::/EFI ::/EFI/BOOT ::/boot ::/boot/grub
+mcopy -i efi-iso.img "$root/usr/lib/shim/shimx64.efi.signed.latest" ::/EFI/BOOT/BOOTX64.EFI
+mcopy -i efi-iso.img "$root/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" ::/EFI/BOOT/grubx64.efi
+mcopy -i efi-iso.img "$root/usr/lib/shim/mmx64.efi" ::/EFI/BOOT/mmx64.efi
+mcopy -i efi-iso.img iso/boot/grub/grub.cfg ::/boot/grub/grub.cfg
+xorriso -as mkisofs -quiet -r -V SONARA_ISO -o "$iso" \
+  --grub2-mbr "$pc/boot_hybrid.img" -partition_offset 16 --mbr-force-bootable \
+  -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B efi-iso.img -appended_part_as_gpt \
+  -c /boot/boot.cat -b /boot/grub/bios.img -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
+  -eltorito-alt-boot -e '--interval:appended_partition_2:::' -no-emul-boot iso
+rm -rf iso efi-iso.img virtual
+echo "Listo: $iso ($(du -m "$iso" | cut -f1) MB)"

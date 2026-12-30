@@ -1,9 +1,10 @@
-// Bienvenida, Wi-Fi, apagado, volumen y la etiqueta. Se carga después de app.js.
+// Bienvenida, instalador, Wi-Fi, panel de configuración, volumen y grabaciones. Se carga después de app.js.
+var playCamrec; // la llama app.js al poner un video
 (function () {
   var LOGO = document.querySelector('.logo svg').outerHTML;
   var setup = document.querySelector('#setup'), body = document.body;
   var PRACTICE = 'Sonara de práctica';
-  var step = '', chosen = null, key = '', shown = false, upper = false, symbols = false, busy = false, first = false, timer;
+  var step = '', chosen = null, key = '', shown = false, upper = false, symbols = false, busy = false, first = false, live = false, timer;
 
   function el(tag, text, cls) {
     var e = document.createElement(tag);
@@ -38,7 +39,76 @@
     setup.appendChild(mark);
     setup.appendChild(el('h1', 'Sonara'));
     setup.appendChild(el('p', first ? 'Hola. Vamos a dejar todo listo.' : ''));
-    timer = setTimeout(first ? wifi : close, first ? 4200 : 2200);
+    timer = setTimeout(live ? welcome : first ? wifi : close, first ? 4200 : 2200);
+  }
+
+  // ---------- instalar (solo al arrancar desde el ISO) ----------
+  function size(n) { return (n >= 1e12 ? (n / 1e12).toFixed(1) + ' TB' : Math.round(n / 1e9) + ' GB').replace('.', ','); }
+  function welcome() {
+    page('instalar', 'Sonara OS', '¿Lo instalas en este equipo o solo lo pruebas?');
+    var go = button('Instalar en el disco', chooseDisk, 'ir');
+    setup.appendChild(go);
+    setup.appendChild(button('Probar sin instalar', wifi));
+    setup.appendChild(el('p', 'Al probar sin instalar, lo que guardes se pierde al apagar.', 'estado'));
+    go.focus();
+  }
+  function chooseDisk() {
+    page('discos', '¿En qué disco?', 'El disco que elijas se borra entero.');
+    var list = el('div', 'Buscando discos…', 'redes'), back = button('Volver', welcome);
+    setup.appendChild(list);
+    setup.appendChild(button('Buscar otra vez', chooseDisk));
+    setup.appendChild(back);
+    back.focus();
+    sonaraOS.disks().then(function (disks) {
+      if (!list.isConnected) return;
+      list.textContent = disks.length ? '' : 'No encontré ningún disco de 4 GB o más.';
+      disks.forEach(function (d) {
+        var b = button('', function () { sure(d); }, 'red');
+        b.appendChild(el('b', d.name + ' · ' + size(d.size)));
+        b.appendChild(el('small', d.windows ? 'Parece que tiene Windows' : d.used ? 'Tiene datos' : 'Vacío'));
+        list.appendChild(b);
+      });
+      if (disks.length) list.querySelector('.red').focus();
+    });
+  }
+  function sure(d) {
+    page('seguro', 'Se borrará todo lo que hay en este disco', d.name + ' · ' + size(d.size)
+      + (d.windows ? '. Parece que ahí está Windows: se perdería, junto con tus archivos.' : d.used ? '. Tiene datos y no se podrán recuperar.' : '. Está vacío.'));
+    var no = button('No, volver', chooseDisk);
+    setup.appendChild(no);
+    setup.appendChild(button('Sí, borrar e instalar', function () {
+      sonaraOS.install(d.id).then(function (ok) { if (ok) installing(); else chooseDisk(); });
+    }, 'peligro'));
+    no.focus();
+  }
+  function installing() {
+    page('instalando', 'Instalando Sonara OS…', 'No apagues el equipo.');
+    var bar = el('div', '', 'avance'), fill = el('i'), text = el('p', '0 %', 'estado');
+    bar.appendChild(fill);
+    setup.appendChild(bar);
+    setup.appendChild(text);
+    (function look() {
+      sonaraOS.installing().then(function (s) {
+        if (step !== 'instalando') return;
+        var n = /^va (\d+)/.exec(s);
+        if (n) { fill.style.width = n[1] + '%'; text.textContent = n[1] + ' %'; }
+        if (s === 'listo') return installed();
+        if (/^error/.test(s)) return failed(s.slice(6));
+        timer = setTimeout(look, 700);
+      });
+    })();
+  }
+  function installed() {
+    page('instalado', '¡Sonara OS está instalado!', 'Reinicia. Entra solo al sistema instalado; después ya puedes sacar el ISO o la memoria USB.');
+    var b = button('Reiniciar', function () { b.disabled = true; b.textContent = 'Reiniciando…'; sonaraOS.power('reiniciar'); }, 'ir');
+    setup.appendChild(b);
+    b.focus();
+  }
+  function failed(where) {
+    page('fallo', 'No se pudo instalar', 'Falló en el paso «' + (where || 'disco') + '». Puede que el disco esté dañado o sea muy pequeño.');
+    var b = button('Volver', welcome);
+    setup.appendChild(b);
+    b.focus();
   }
 
   // ---------- 2. elegir el Wi-Fi ----------
@@ -153,14 +223,13 @@
   function ready(connected) {
     key = '';
     page('listo', connected === true ? '¡Conectado!' : '¡Listo!', 'Conecta una memoria USB, o trae tu música con «Del celular».');
-    var b = button('Empezar', close, 'ir');
+    var b = button(first ? 'Empezar' : 'Volver a Sonara', close, 'ir');
     setup.appendChild(b);
     b.focus();
   }
 
   // teclado de verdad: va antes que los atajos del reproductor
   window.addEventListener('keydown', function (e) {
-    if (document.documentElement.hasAttribute('data-boom')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!step) return;
     if (step === 'clave' && !e.ctrlKey && !e.altKey && (e.key.length === 1 && e.key >= ' ' && e.key <= '~' || e.key === 'Backspace')) {
       e.preventDefault();
@@ -174,19 +243,230 @@
     } else if (e.key === ' ') e.stopImmediatePropagation();
   }, true);
 
-  // ---------- configuración ----------
-  function twice(id, what, question) { // apagar por error molesta: se pide tocar dos veces
-    var b = document.querySelector(id), text = b.textContent, back;
-    b.addEventListener('click', function () {
-      if (b.textContent === question) return sonaraOS.power(what);
-      b.textContent = question;
-      clearTimeout(back);
-      back = setTimeout(function () { b.textContent = text; }, 4000);
+  // ---------- configuración: panel a la derecha, como en Android TV ----------
+  var panel = document.querySelector('#panel'), side = panel.querySelector('aside'), line = document.querySelector('#syncline');
+  var trail = [], before = null;
+  var P = {
+    red: 'M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM1.5 9.3l1.8 2a13 13 0 0 1 17.4 0l1.8-2a15.7 15.7 0 0 0-21 0zM6 14.200l1.8 2a6.3 6.3 0 0 1 8.4 0l1.8-2a9 9 0 0 0-12 0z',
+    sonido: 'M3 9v6h4l5 5V4L7 9zM15 8v8a4.5 4.5 0 0 0 0-8zM15 3.500v2.100a7 7 0 0 1 0 12.800v2.100a9 9 0 0 0 0-17z',
+    letra: 'M4 5h16v2.500H4zM4 10.700h10v2.500H4zM4 16.500h13V19H4z',
+    disco: 'M4 4h16v7H4zM4 13h16v7H4zM7 6.500v2h2v-2zM7 15.500v2h2v-2z',
+    apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM11 7h2v2h-2zM11 11h2v6h-2z',
+    apagar: 'M11 3h2v9h-2zM17.7 5.800l-1.5 1.500a6.5 6.5 0 1 1-8.4 0L6.3 5.800a8.5 8.5 0 1 0 11.4 0z'
+  };
+  // fila del panel: [icono], título, detalle y lo que hace; turn(±1) la vuelve un control de ← →
+  function row(title, about, act, icon, turn) {
+    var b = button('', act || function () {}, 'fila');
+    if (icon) { var i = el('i'); i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[icon] + '"/></svg>'; b.appendChild(i); }
+    var text = el('span');
+    text.appendChild(el('b', title));
+    var small = el('small', about);
+    text.appendChild(small);
+    b.appendChild(text);
+    b.say = function (s) { small.textContent = s; };
+    if (turn) {
+      b.turn = turn;
+      [['−', -1], ['+', 1]].forEach(function (s) { // con el ratón
+        var k = el('em', s[0]);
+        k.onclick = function (e) { e.stopPropagation(); b.focus(); turn(s[1]); };
+        b.appendChild(k);
+      });
+    }
+    side.lastChild.appendChild(b);
+    return b;
+  }
+  function park() { document.querySelector('#settings').appendChild(line); } // app.js siempre necesita esta línea
+  function draw(focus) {
+    park();
+    var here = trail[trail.length - 1];
+    side.textContent = '';
+    side.appendChild(el('small', trail.length > 1 ? trail[trail.length - 2].title : 'Sonara OS', 'ruta'));
+    side.appendChild(el('h2', here.title));
+    side.appendChild(el('div', '', 'filas'));
+    here.fill();
+    var rows = side.querySelectorAll('.fila');
+    (rows[focus || 0] || rows[0]).focus();
+  }
+  function enter(title, fill) {
+    var rows = [].slice.call(side.querySelectorAll('.fila'));
+    if (trail.length) trail[trail.length - 1].at = Math.max(0, rows.indexOf(document.activeElement));
+    trail.push({ title: title, fill: fill });
+    draw();
+  }
+  function back() {
+    trail.pop();
+    if (trail.length) draw(trail[trail.length - 1].at); else shut();
+  }
+  function shut() {
+    park();
+    trail = [];
+    panel.hidden = true;
+    if (before && before.isConnected) before.focus();
+  }
+  function still(b) { return b.isConnected && !panel.hidden; }
+  function menu() {
+    before = document.activeElement;
+    panel.hidden = false;
+    trail = [];
+    enter('Configuración', function () {
+      var net = row('Red e Internet', 'Buscando…', function () { enter('Red e Internet', netPage); }, 'red');
+      row('Sonido', 'Volumen ' + level(), function () { enter('Sonido', soundPage); }, 'sonido');
+      row('Letra', offsetText(), function () { enter('Letra', wordsPage); }, 'letra');
+      var disk = row('Almacenamiento', '', function () { enter('Almacenamiento', diskPage); }, 'disco');
+      row('Aplicaciones', 'YTLoader', function () { enter('Aplicaciones', appsPage); }, 'apps');
+      var info = row('Información', '', function () { enter('Información', infoPage); }, 'info');
+      row('Apagar y reiniciar', '', function () { enter('Apagar y reiniciar', powerPage); }, 'apagar');
+      netText().then(function (s) { net.say(s); });
+      sonaraOS.info().then(function (i) { disk.say(gb(i.free) + ' libres'); info.say('Versión ' + i.version); });
     });
   }
-  twice('#apagar', 'apagar', '¿Apagar? Toca otra vez');
-  twice('#reiniciar', 'reiniciar', '¿Reiniciar? Toca otra vez');
-  document.querySelector('#red').onclick = function () { wifi(); };
+  function gb(n) { return (n / 1e9).toFixed(1).replace('.', ',') + ' GB'; }
+  function level() { return Math.round(player.volume * 10); }
+  function offsetText() { showOffset(); return document.querySelector('#offset').textContent; }
+  function netText() {
+    return sonaraOS.net().then(function (n) { return n.wifiOn ? 'Conectado por Wi-Fi' : n.cable ? 'Conectado por cable' : 'Sin conexión'; });
+  }
+  function netPage() {
+    var state = row('Estado', '…'), look = row('Elegir Wi-Fi', 'Ver las redes cercanas', function () { shut(); wifi(); });
+    Promise.all([netText(), sonaraOS.info(), sonaraOS.wifi(false)]).then(function (r) {
+      if (!still(state)) return;
+      var on = r[2].filter(function (n) { return n.on; })[0];
+      state.say(r[0] + (on ? ' · ' + on.name : '') + (r[1].ip ? ' · ' + r[1].ip : ''));
+      if (on) look.say('Ahora: ' + on.name);
+    });
+  }
+  function soundPage() {
+    var b = row('Volumen', level() + ' de 10 · cambia con ← →', null, '', function (by) { volume(by); b.say(level() + ' de 10 · cambia con ← →'); });
+  }
+  function wordsPage() {
+    function say() { b.say(offsetText() + ' · cambia con ← →'); }
+    var b = row('Sincronizar', '', null, '', function (by) { setOffset(offset + by * 250); say(); });
+    row('Poner en cero', 'Vuelve a como viene la letra', function () { setOffset(0); say(); });
+    say();
+    side.appendChild(el('p', 'Si la letra sale tarde, adelántala con →. Si sale antes de que la canten, atrásala con ←.', 'nota'));
+    side.appendChild(line);
+    showLine();
+  }
+  function diskPage() {
+    var space = row(live ? 'Memoria' : 'Disco', '…'), usb = row('Memorias USB', '…');
+    row('Buscar música otra vez', '', function () { scan(); shut(); });
+    sonaraOS.info().then(function (i) {
+      space.say(gb(i.free) + ' libres de ' + gb(i.total));
+      usb.say(i.usb ? i.usb + (i.usb === 1 ? ' conectada' : ' conectadas') : 'Ninguna conectada');
+    });
+  }
+  function appsPage() {
+    row('YTLoader', 'Descargar música y videos', function () { shut(); ytl(); });
+    row('Terminal de depuración', 'Ctrl + Alt + F2 · entra como root', function () { sonaraOS.power('terminal'); });
+  }
+  function infoPage() {
+    var v = row('Versión', '…'), ip = row('Dirección IP', '…'), mem = row('Memoria', '…'), kernel = row('Kernel Linux', '…');
+    if (live) row('Instalar Sonara OS', 'Ahora corre desde el ISO', function () { shut(); welcome(); });
+    sonaraOS.info().then(function (i) { v.say('Sonara OS ' + i.version); ip.say(i.ip || 'Sin conexión'); mem.say(gb(i.memory)); kernel.say(i.kernel); });
+  }
+  function powerPage() {
+    [['Apagar', 'apagar'], ['Reiniciar', 'reiniciar']].forEach(function (p) {
+      row(p[0], '', function () { enter('¿' + p[0] + '?', function () {
+        row('Cancelar', '', back);
+        row('Sí, ' + p[0].toLowerCase(), '', function () { sonaraOS.power(p[1]); });
+      }); });
+    });
+  }
+  panel.querySelector('#sombra').onclick = shut;
+  // antes que app.js: su pantalla de configuración aquí no se usa
+  window.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-do="settings"]')) return;
+    e.stopImmediatePropagation();
+    menu();
+  }, true);
+  window.addEventListener('keydown', function (e) {
+    if (panel.hidden || step) return;
+    var by = { ArrowUp: -1, ArrowDown: 1 }[e.key], turn = { ArrowLeft: -1, ArrowRight: 1 }[e.key], now = document.activeElement;
+    if (by) {
+      var rows = [].slice.call(side.querySelectorAll('.fila')), to = rows[rows.indexOf(now) + by];
+      if (to) { to.focus(); to.scrollIntoView({ block: 'nearest' }); }
+    } else if (turn && now.turn) now.turn(turn);
+    else if (turn === 1) now.click();
+    else if (turn || e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') back();
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  // ---------- kernel panic: mantener R cuatro segundos ----------
+  var held = 0, counting, warn = document.querySelector('#aviso');
+  function release() { held = 0; clearInterval(counting); warn.className = ''; }
+  window.addEventListener('keydown', function (e) {
+    if ((e.key !== 'r' && e.key !== 'R') || e.ctrlKey || e.altKey || held || step === 'clave' || step === 'instalando' || step === 'panico') return;
+    held = Date.now();
+    counting = setInterval(function () {
+      var left = 4 - (Date.now() - held) / 1000;
+      if (left > 3.4) return; // un toque corto no molesta
+      warn.className = 'on';
+      warn.textContent = left > 0 ? 'Kernel panic en ' + Math.ceil(left) + '… suelta la R para cancelar' : 'Adiós.';
+      if (left <= 0) { clearInterval(counting); sonaraOS.power('panico'); }
+    }, 100);
+  }, true);
+  window.addEventListener('keyup', function (e) { if (e.key === 'r' || e.key === 'R') release(); }, true);
+  window.addEventListener('blur', release);
+  // al volver a encender: pasan rápido los últimos mensajes y queda lo que falló
+  function crashed(lines) {
+    page('panico');
+    var log = el('pre'), rest = lines.slice(3).filter(Boolean), n = 0;
+    setup.appendChild(log);
+    (function more() {
+      if (step !== 'panico' || !log.isConnected) return;
+      n += 3;
+      log.textContent = rest.slice(Math.max(0, n - 40), n).join('\n');
+      if (n < rest.length) { timer = setTimeout(more, 35); return; }
+      timer = setTimeout(function () {
+        setup.textContent = '';
+        setup.appendChild(el('h1', 'KERNEL PANIC'));
+        [['Lo que falló', lines[0]], ['Por qué', lines[2]], ['Cuándo', lines[1]]].forEach(function (r) {
+          var p = el('p');
+          p.appendChild(el('b', r[0] + ': '));
+          p.appendChild(document.createTextNode(r[1] || 'no quedó registrado'));
+          setup.appendChild(p);
+        });
+        var b = button('Continuar', hello, 'ir');
+        setup.appendChild(b);
+        b.focus();
+      }, 500);
+    })();
+  }
+
+  // ---------- YTLoader ----------
+  function ytl() { player.pause(); sonaraOS.ytl(); }
+  document.querySelector('#ytl').onclick = ytl;
+
+  // ---------- grabaciones de Camtasia ----------
+  var making = null;
+  sonaraOS.onCamrec(function (n) { if (making && queue[index] === making) document.querySelector('#title').textContent = 'Preparando la grabación… ' + n + ' %'; });
+  playCamrec = function (t) {
+    if (making) { making = null; if (!/\.camrec$/i.test(t.uri)) sonaraOS.camrec(''); } // la anterior ya no hace falta
+    if (!/\.camrec$/i.test(t.uri)) return false;
+    making = t;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    setTimeout(function () { // después de que app.js termine de cambiar de video
+      if (making !== t) return;
+      body.className = '';
+      document.querySelector('#title').textContent = 'Preparando la grabación…';
+    });
+    sonaraOS.camrec(t.uri).then(function (r) {
+      if (making !== t || queue[index] !== t) return;
+      making = null;
+      document.querySelector('#title').textContent = r.url ? t.title : 'No se pudo abrir: ' + r.error;
+      if (!r.url) return;
+      player.src = r.url;
+      if (document.querySelector('#now').hidden) return; // ya salió: queda lista para la próxima
+      body.className = 'video';
+      start();
+    });
+    return true;
+  };
 
   // ---------- volumen ----------
   var player = document.querySelector('#player'), bubble = document.querySelector('#volumen'), hide;
@@ -205,70 +485,11 @@
     if (e.key === 'AudioVolumeUp' || e.key === '+') volume(1);
     if (e.key === 'AudioVolumeDown' || e.key === '-') volume(-1);
   });
-  document.querySelector('#menos').onclick = function () { volume(-1); };
-  document.querySelector('#mas').onclick = function () { volume(1); };
-
-  // ---------- la etiqueta ----------
-  // Avisa que el producto explota mágicamente si la quitas. Cumple: una explosión de dibujo, y todo vuelve a su lugar.
-  var label = document.querySelector('#etiqueta'), sky = document.querySelector('#magia'), says = document.querySelector('#dice');
-  var COLORS = ['#ff7a0a', '#ffb547', '#f2f1ec', '#7ad7ff', '#d68bff', '#8dffb0'];
-  function star(g, x, y, r, turn) {
-    g.beginPath();
-    for (var i = 0; i < 10; i++) {
-      var a = turn + i * Math.PI / 5, d = i % 2 ? r * .45 : r;
-      g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-    }
-    g.fill();
-  }
-  function poof() { // un «puf» suave
-    try {
-      var c = new AudioContext(), n = c.sampleRate, buffer = c.createBuffer(1, n, n), d = buffer.getChannelData(0);
-      for (var i = 0, low = 0; i < n; i++) { low += (Math.random() * 2 - 1 - low) * .08; d[i] = low * Math.exp(-5 * i / n) * 1.5; }
-      var s = c.createBufferSource();
-      s.buffer = buffer;
-      s.connect(c.destination);
-      s.start();
-      s.onended = function () { c.close(); };
-    } catch (e) { /* sin sonido también vale */ }
-  }
-  function boom() {
-    var root = document.documentElement;
-    if (root.hasAttribute('data-boom')) return;
-    root.setAttribute('data-boom', 'quitada');
-    var focused = document.activeElement;
-    says.textContent = 'Te lo advertimos…';
-    var count = 3, tick = setInterval(function () {
-      if (count) { says.textContent = count--; return; }
-      clearInterval(tick);
-      says.textContent = '';
-      root.setAttribute('data-boom', 'puf');
-      poof();
-      var g = sky.getContext('2d'), bits = [], began = performance.now();
-      sky.width = 1920;
-      sky.height = 1080;
-      for (var i = 0; i < 220; i++) {
-        var a = Math.random() * Math.PI * 2, v = 200 + Math.random() * 1100;
-        bits.push({ x: Math.cos(a) * v, y: Math.sin(a) * v, r: 8 + Math.random() * 26, spin: Math.random() * 8 - 4, c: COLORS[i % COLORS.length] });
-      }
-      (function frame() {
-        var t = (performance.now() - began) / 1000, out = 1 - Math.exp(-2.2 * t);
-        g.clearRect(0, 0, 1920, 1080);
-        g.globalAlpha = Math.max(0, 1 - t / 3);
-        bits.forEach(function (b) { g.fillStyle = b.c; star(g, 960 + b.x * out, 540 + b.y * out + 160 * t * t, b.r, b.spin * t); });
-        if (t < 3) requestAnimationFrame(frame); else g.clearRect(0, 0, 1920, 1080);
-      })();
-      setTimeout(function () { says.textContent = 'Sonara explotó mágicamente.'; }, 900);
-      setTimeout(function () { says.textContent = 'Pegando todo con magia…'; }, 3600);
-      setTimeout(function () {
-        says.textContent = '';
-        label.querySelector('small').textContent = 'Pegada otra vez con cinta. Ya sabes lo que pasa si la quitas.';
-        root.removeAttribute('data-boom');
-        if (focused && focused.isConnected) focused.focus();
-      }, 6200);
-    }, 800);
-  }
-  label.onclick = boom;
 
   sonaraOS.onUsb(function () { scan(); });
-  sonaraOS.first().then(function (yes) { first = yes; hello(); });
+  Promise.all([sonaraOS.first(), sonaraOS.live(), sonaraOS.crash()]).then(function (r) {
+    first = r[0];
+    live = r[1];
+    if (r[2]) crashed(r[2].split('\n')); else hello();
+  });
 })();

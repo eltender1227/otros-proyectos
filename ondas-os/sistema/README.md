@@ -1,38 +1,37 @@
 # Sonara OS
 
-Un Linux que al encender abre Sonara a pantalla completa: sin escritorio ni ventanas. Versión de prueba 0.1, para PC de 64 bits
-(BIOS o UEFI, también con arranque seguro). **La imagen para Raspberry Pi todavía no existe.**
+Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.2, para PC de 64 bits (BIOS o UEFI, también con
+arranque seguro). **La versión para Raspberry Pi todavía no existe.**
 
-- La primera vez saluda, pide el Wi-Fi y su clave; después recuerda la red y entra directo.
-- Reproduce lo que haya en una memoria USB (FAT, exFAT, NTFS o ext4, en solo lectura) y lo que llegue con **Del celular**.
-- En Configuración: Wi-Fi, volumen, reiniciar y apagar. También sirven las teclas de volumen, `+` y `-`.
-- Si quitas la etiqueta de abajo, explota mágicamente (en la pantalla) y se vuelve a armar.
+- El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
+- La primera vez pide el Wi-Fi y su clave; después recuerda la red.
+- Reproduce lo que haya en una memoria USB (solo lectura), lo que llegue con **Del celular** y lo que bajes con **YTLoader**, que viene incluido.
+- Abre grabaciones **.camrec** de Camtasia Studio 8 y anteriores, como hace [REDcania](https://github.com/eltender1227/REDcania):
+  la primera vez prepara una copia MP4 y guarda las cinco últimas.
+- **Configuración** es un panel a la derecha, con flechas y OK: red, sonido, letra, almacenamiento, aplicaciones, información y apagar.
+- `Ctrl + Alt + F2` (o `Ctrl + Alt + T`) abre **TERMINAL DEBUG SONARA OS**, una terminal de root **sin clave**: quien tenga el teclado
+  manda en el equipo. Se cierra con `exit`. Sonara y YTLoader corren con un usuario normal.
+- Mantener **R** cuatro segundos provoca un kernel panic de verdad. El equipo se reinicia solo y al encender cuenta qué falló.
+  Desde el ISO sin instalar también se reinicia, pero no recuerda nada.
 
 ## Probar en VirtualBox
 
-Descomprime `Sonara-OS-VirtualBox.7z` y abre `Sonara OS.vbox`. Dentro de una máquina virtual aparece un Wi-Fi de mentira,
-**Sonara de práctica** (clave `sonara123`), para probar la bienvenida; internet sale por la computadora.
-
-## Probar en una PC de verdad
-
-Graba `Sonara-OS-usb.img.xz` en una memoria USB de 4 GB o más con Rufus. **Borra todo lo que tenga esa memoria.**
-Luego arranca la PC desde ella. Sonara OS no instala nada ni toca el disco de la PC.
+Máquina nueva, tipo Linux / Ubuntu (64-bit), 2048 MB de memoria o más, 2 procesadores y un disco de 10 GB, con el ISO puesto y
+**sin instalación desatendida**. Dentro de una máquina virtual aparece un Wi-Fi de mentira, **Sonara de práctica** (clave `sonara123`).
 
 ## Construir (Linux, como root)
 
 ```
-./1-base.sh CARPETA                     # baja Ubuntu mínimo
-./2-imagen.sh CARPETA ELECTRON_LINUX    # disco que arranca; ELECTRON_LINUX: Electron para linux-x64 descomprimido
-./3-empaquetar.sh CARPETA usb           # Sonara-OS-usb.img.xz
-
-# para VirtualBox, más liviana porque no lleva controladores de equipos reales:
-VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX && ./3-empaquetar.sh CARPETA virtualbox
+./1-base.sh CARPETA                                  # baja Ubuntu mínimo
+./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER        # Sonara-OS.iso
+VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER   # Sonara-OS-VirtualBox.iso, sin controladores de equipos reales
 ```
 
-`app/` es lo propio del sistema sobre la app de `ondas-windows`; `archivos/` se copia tal cual al disco.
+`ELECTRON_LINUX` es Electron para linux-x64 descomprimido y `YTLOADER`, el código de [YTLoader](https://github.com/eltender1227/YTLoader).
+`app/` es lo propio del sistema sobre la app de `ondas-windows`; `archivos/` se copia tal cual.
 
 ## Falta
 
-- Actualizaciones: por ahora hay que grabar la imagen de nuevo.
+- Actualizaciones: por ahora hay que instalar de nuevo, y eso borra el disco.
 - Bluetooth, DVD y canales del prototipo.
 - Imagen para Raspberry Pi 4.

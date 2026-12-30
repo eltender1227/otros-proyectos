@@ -1,0 +1,7 @@
+[Unit]
+Description=Terminal de depuración, como root
+
+[Service]
+Environment=DISPLAY=:0 HOME=/root LANG=C.UTF-8
+WorkingDirectory=/
+ExecStart=/usr/local/bin/sonara-terminal

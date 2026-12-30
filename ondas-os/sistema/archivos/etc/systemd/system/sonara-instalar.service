@@ -1,0 +1,8 @@
+[Unit]
+Description=Instala Sonara OS en el disco elegido
+ConditionPathExists=/run/sonara-iso/base
+
+[Service]
+Type=oneshot
+TimeoutStartSec=infinity
+ExecStart=/usr/local/bin/sonara-instalar

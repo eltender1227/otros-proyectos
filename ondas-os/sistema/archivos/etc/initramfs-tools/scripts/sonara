@@ -1,0 +1,30 @@
+# boot=sonara: el sistema está comprimido en el ISO y los cambios viven en la memoria
+# lo reconoce por lo que tiene dentro: aquí todavía no están los nombres de los discos
+find_iso() {
+  for b in /sys/class/block/sr* /sys/class/block/*; do
+    case "${b##*/}" in loop*|ram*|zram*|'*') continue ;; esac
+    sonara-mount -t iso9660 -o ro "/dev/${b##*/}" $iso/cd 2> /dev/null || continue
+    [ -e $iso/cd/sonara/sistema.squashfs ] && return 0
+    umount $iso/cd
+  done
+  return 1
+}
+mountroot() {
+  iso=/run/sonara-iso
+  mkdir -p $iso/cd $iso/base $iso/ram
+  for m in isofs squashfs overlay loop sr_mod; do modprobe -q $m; done
+  n=0
+  until find_iso; do
+    n=$((n + 1)); [ $n -gt 60 ] && panic "No encuentro el disco de Sonara OS"
+    sleep 1
+  done
+  sonara-mount -t squashfs -o ro,loop $iso/cd/sonara/sistema.squashfs $iso/base || panic "El disco de Sonara OS está dañado"
+  sonara-mount -t tmpfs -o mode=755,size=70% tmpfs $iso/ram
+  mkdir $iso/ram/cambios $iso/ram/trabajo
+  sonara-mount -t overlay -o lowerdir=$iso/base,upperdir=$iso/ram/cambios,workdir=$iso/ram/trabajo overlay "$rootmnt" || panic "No pude preparar el sistema"
+  echo 'tmpfs /tmp tmpfs nosuid,nodev 0 0' > "$rootmnt/etc/fstab"
+  ln -sf /dev/null "$rootmnt/etc/systemd/system/systemd-repart.service"
+}
+mount_top() { :; }
+mount_premount() { :; }
+mount_bottom() { :; }

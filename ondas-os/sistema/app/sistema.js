@@ -1,7 +1,12 @@
-// Lo que Sonara OS le pide a Linux: Wi-Fi (NetworkManager), memorias USB y apagar.
+// Lo que Sonara OS le pide a Linux: Wi-Fi (NetworkManager), memorias USB, instalar, YTLoader, .camrec y apagar.
 const { app, ipcMain } = require('electron');
-const { execFile } = require('child_process');
-const fs = require('fs'), path = require('path');
+const { execFile, spawn } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { fileURLToPath, pathToFileURL } = require('url');
+const { prepare } = require('./camrec.js');
+
+const LIVE = '/run/sonara-iso'; // existe si se arrancó desde el ISO, sin instalar
+const live = fs.existsSync(LIVE + '/base');
 
 const done = () => path.join(app.getPath('userData'), 'bienvenida-lista');
 function nmcli(args, ms) {
@@ -38,15 +43,73 @@ ipcMain.handle('os-connect', async (e, name, key) => {
   await nmcli(['con', 'delete', 'id', name]);
   return /secrets|password|psk|802-11-wireless-security/i.test(r.err + r.out) ? 'clave' : 'error';
 });
-// un servicio de root espera estos archivos: la app no tiene permisos de administrador
+// servicios de root esperan estos archivos: la app no tiene permisos de administrador
 ipcMain.handle('os-power', (e, what) => {
-  if (what === 'apagar' || what === 'reiniciar') fs.writeFileSync('/run/sonara/' + what, '');
+  if (['apagar', 'reiniciar', 'terminal', 'panico'].includes(what)) fs.writeFileSync('/run/sonara/' + what, '');
+});
+
+// lo que falló la última vez; se muestra una sola vez por encendido
+let told = false;
+ipcMain.handle('os-crash', () => {
+  if (told) return '';
+  told = true;
+  try { return fs.readFileSync('/run/sonara-fallo', 'utf8'); } catch (e) { return ''; }
+});
+
+ipcMain.handle('os-info', async () => {
+  const disk = await fs.promises.statfs(app.getPath('music'));
+  const ip = Object.entries(os.networkInterfaces()).filter(([n]) => n !== 'lo').flatMap(([, a]) => a).find(a => a.family === 'IPv4');
+  let usb = [];
+  try { usb = fs.readdirSync('/media'); } catch (e) { /* ninguna */ }
+  return { version: require('./package.json').version, live, free: disk.bavail * disk.bsize, total: disk.blocks * disk.bsize, ip: ip ? ip.address : '',
+    usb: usb.length, memory: os.totalmem(), kernel: os.release() };
+});
+
+// ---------- instalar en el disco (solo desde el ISO) ----------
+const disks = () => new Promise(ok => execFile('lsblk', ['-Jbo', 'NAME,TYPE,SIZE,RO,MODEL,LABEL,FSTYPE'], (e, out) => {
+  let list = [];
+  try { list = JSON.parse(out).blockdevices; } catch (e2) { /* sin discos */ }
+  const parts = d => [d, ...(d.children || []).flatMap(parts)];
+  ok(list.filter(d => d.type === 'disk' && !d.ro && d.size >= 4e9 && !parts(d).some(p => p.label === 'SONARA_ISO')).map(d => ({
+    id: d.name, name: (d.model || 'Disco').trim(), size: d.size, used: parts(d).some(p => p.fstype) || !!d.children, windows: parts(d).some(p => p.fstype === 'ntfs' || p.fstype === 'BitLocker') })));
+}));
+ipcMain.handle('os-live', () => live);
+ipcMain.handle('os-disks', () => live ? disks() : []);
+ipcMain.handle('os-install', async (e, id) => {
+  if (!live || !(await disks()).some(d => d.id === id)) return false;
+  fs.writeFileSync('/run/sonara/instalar', id);
+  return true;
+});
+ipcMain.handle('os-installing', () => { try { return fs.readFileSync(LIVE + '/estado', 'utf8').trim(); } catch (e) { return 'va 0'; } });
+
+// ---------- YTLoader ----------
+let ytl = null;
+ipcMain.handle('os-ytl', e => {
+  if (ytl) return;
+  ytl = spawn('/usr/local/bin/sonara-ytloader', { stdio: 'ignore' });
+  const over = () => { if (!ytl) return; ytl = null; if (!e.sender.isDestroyed()) e.sender.send('os-usb'); }; // lo nuevo aparece en Sonara
+  ytl.on('error', over);
+  ytl.on('exit', over);
+});
+
+// ---------- grabaciones .camrec ----------
+let job = null;
+ipcMain.handle('os-camrec', async (e, url) => {
+  if (job) job.abort();
+  const mine = job = new AbortController();
+  try {
+    if (!url || !module.exports.allowed(url)) return { error: '' };
+    const made = await prepare(fileURLToPath(url), path.join(os.homedir(), '.cache', 'sonara-camrec'), mine.signal,
+      n => { if (job === mine) e.sender.send('os-camrec', n); });
+    return { url: pathToFileURL(made).href };
+  } catch (err) { return { error: mine.signal.aborted ? '' : err.message }; }
 });
 
 module.exports = {
   fixed: true, // siempre a pantalla completa
   window: { frame: false, show: false },
   folders: ['/media'],
+  allowed: () => false, // main.js pone aquí qué archivos están en la lista
   start(win) {
     // se muestra ya dibujada: pedir pantalla completa antes la enseña en blanco
     win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });

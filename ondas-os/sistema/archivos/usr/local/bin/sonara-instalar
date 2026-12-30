@@ -1,0 +1,55 @@
+#!/bin/bash
+# Instala Sonara OS: BORRA el disco que la persona eligió y confirmó en la pantalla.
+# La app deja el nombre del disco en /run/sonara/instalar y lee cómo va en /run/sonara-iso/estado.
+set -euo pipefail
+iso=/run/sonara-iso destino=/run/sonara-iso/destino
+di() { echo "$*" > $iso/estado.n; mv $iso/estado.n $iso/estado; }
+falla() { umount -q $destino 2> /dev/null || true; rm -f $iso/instalando; di "error ${paso:-}"; }
+trap falla ERR
+disco=$(head -c 32 /run/sonara/instalar); rm -f /run/sonara/instalar
+paso=disco; di 'va 0'
+
+# solo un disco entero, que se pueda escribir, de 4 GB o más y que no sea el del instalador
+[[ $disco =~ ^[a-z0-9]+$ && -b /dev/$disco ]]
+[ "$(lsblk -dno TYPE "/dev/$disco")" = disk ]
+[ "$(lsblk -dno RO "/dev/$disco" | tr -d ' ')" = 0 ]
+[ "$(blockdev --getsize64 "/dev/$disco")" -ge 4000000000 ]
+if lsblk -no LABEL "/dev/$disco" | grep -qx SONARA_ISO; then false; fi
+touch $iso/instalando # que no se monten solas las particiones nuevas
+lsblk -lnpo NAME "/dev/$disco" | while read -r parte; do if mountpoint -q "/media/${parte#/dev/}"; then umount "/media/${parte#/dev/}"; fi; done
+
+paso=particiones; di 'va 2'
+d=/dev/$disco; p=$d; if [[ $d =~ [0-9]$ ]]; then p=${d}p; fi
+wipefs -qaf "$d"
+sfdisk -q --wipe always --wipe-partitions always "$d" <<'PARTES'
+label: gpt
+start=2048, size=2048, type=21686148-6449-6E6F-744E-656564454649
+start=4096, size=131072, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name=EFI
+start=135168, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=SONARA
+PARTES
+udevadm settle
+for i in {1..20}; do if [ -b "${p}3" ]; then break; fi; sleep .5; done
+a=/usr/share/sonara/arranque
+dd if=$a/efi.img of="${p}2" bs=1M conv=fsync status=none
+mkfs.ext4 -qF -L SONARA -m 1 "${p}3"
+
+paso=copia; di 'va 5'
+mkdir -p $destino; mount "${p}3" $destino
+total=$(cat $iso/cd/sonara/tamano)
+( while sleep 1; do
+    u=$(df -k --output=used $destino | tail -1); n=$((5 + u * 90 / total)); if [ $n -gt 95 ]; then n=95; fi; di "va $n"
+  done ) & mira=$!
+trap 'kill $mira 2> /dev/null; wait $mira 2> /dev/null || true; falla' ERR
+cp -a $iso/base/. $destino/
+mkdir -p $destino/boot/grub
+cp $iso/cd/sonara/vmlinuz $iso/cd/sonara/initrd.img $destino/boot/
+cp $a/grub.cfg $destino/boot/grub/grub.cfg
+kill $mira; wait $mira 2> /dev/null || true
+trap falla ERR
+
+paso=arranque; di 'va 96'
+dd if=$a/core.bin of="${p}1" conv=fsync status=none
+dd if=$a/mbr.bin of="$d" bs=440 count=1 conv=notrunc,fsync status=none
+sync; umount $destino
+rm -f $iso/instalando
+di listo

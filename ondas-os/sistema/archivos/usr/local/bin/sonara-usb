@@ -1,6 +1,7 @@
 #!/bin/sh
 # Monta o suelta una memoria USB en /media/NOMBRE
 [ "$1" = quitar ] && exec systemd-run --no-block --collect sh -c "umount -l '/media/$2'; rmdir '/media/$2'"
+[ -e /run/sonara-iso/instalando ] && exit 0 # las particiones que hace el instalador
 options=ro,nosuid,nodev,noexec
 case "$ID_FS_TYPE" in
   vfat) type=vfat options=$options,utf8 ;;

@@ -1,0 +1,3 @@
+#!/bin/sh
+# YouTube necesita JavaScript: Sonara ya trae Node dentro de Electron
+ELECTRON_RUN_AS_NODE=1 exec /opt/sonara/sonara "$@"

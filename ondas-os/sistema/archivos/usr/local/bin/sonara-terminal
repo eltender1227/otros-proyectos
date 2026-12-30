@@ -1,0 +1,6 @@
+#!/bin/bash
+# Abre la terminal de root encima de Sonara. Se cierra con «exit».
+rm -f /run/sonara/terminal
+xterm -class SonaraTerminal -T 'Terminal debug Sonara OS' -fa 'DejaVu Sans Mono' -fs 14 -bg '#0d0f14' -fg '#f2f1ec' -cr '#ffb547' \
+  -sl 5000 +sb -bc -e /bin/bash --rcfile /etc/sonara/terminal.bashrc -i
+rm -f /run/sonara/terminal

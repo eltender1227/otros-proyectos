@@ -1,0 +1,3 @@
+#!/bin/sh
+# YTLoader, desde su código. Guarda en ~/Música y ~/Videos, que es donde busca Sonara.
+cd "$HOME/.local/share/YTLoader" && exec python3 YTLoader.pyw

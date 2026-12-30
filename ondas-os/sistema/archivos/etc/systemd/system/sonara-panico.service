@@ -1,0 +1,7 @@
+[Unit]
+Description=Kernel panic a pedido (mantener R cuatro segundos)
+ConditionPathExists=!/run/sonara-iso/instalando
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sonara-fallo provocar

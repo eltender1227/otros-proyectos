@@ -1,0 +1,11 @@
+[Unit]
+Description=Revisa si la última vez el kernel falló
+After=local-fs.target systemd-pstore.service
+Before=sonara.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sonara-fallo revisar
+
+[Install]
+WantedBy=multi-user.target

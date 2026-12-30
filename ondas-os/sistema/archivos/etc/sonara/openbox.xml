@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_config xmlns="http://openbox.org/3.4/rc">
-  <focus><focusNew>yes</focusNew></focus>
-  <keyboard/><mouse/>
-  <applications><application class="*"><decor>no</decor><fullscreen>yes</fullscreen><focus>yes</focus></application></applications>
+  <focus><focusNew>yes</focusNew><raiseOnFocus>yes</raiseOnFocus></focus>
+  <placement><policy>Smart</policy><center>yes</center></placement>
+  <theme><name>Clearlooks</name><titleLayout>LMC</titleLayout></theme>
+  <desktops><number>1</number></desktops>
+  <keyboard>
+    <keybind key="C-A-F2"><action name="Execute"><command>touch /run/sonara/terminal</command></action></keybind>
+    <keybind key="C-A-T"><action name="Execute"><command>touch /run/sonara/terminal</command></action></keybind>
+  </keyboard>
+  <mouse>
+    <context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
+    <context name="Titlebar"><mousebind button="Left" action="Drag"><action name="Move"/></mousebind>
+      <mousebind button="Left" action="DoubleClick"><action name="ToggleMaximize"/></mousebind></context>
+    <context name="Titlebar Top Right Bottom Left TLCorner TRCorner BRCorner BLCorner"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
+    <context name="Bottom Right BRCorner BLCorner Left"><mousebind button="Left" action="Drag"><action name="Resize"/></mousebind></context>
+    <context name="Maximize"><mousebind button="Left" action="Click"><action name="ToggleMaximize"/></mousebind></context>
+    <context name="Close"><mousebind button="Left" action="Click"><action name="Close"/></mousebind></context>
+  </mouse>
+  <applications>
+    <application class="[Ss]onara*" type="normal"><decor>no</decor><fullscreen>yes</fullscreen><focus>yes</focus></application>
+  </applications>
 </openbox_config>

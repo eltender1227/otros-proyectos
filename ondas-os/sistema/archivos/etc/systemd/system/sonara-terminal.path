@@ -1,0 +1,5 @@
+[Path]
+PathExists=/run/sonara/terminal
+
+[Install]
+WantedBy=multi-user.target

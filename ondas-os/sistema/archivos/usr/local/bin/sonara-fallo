@@ -1,0 +1,20 @@
+#!/bin/bash
+# provocar: guarda qué pasaba y hace un kernel panic de verdad.
+# revisar: al encender, deja en /run/sonara-fallo lo que falló, para que Sonara lo muestre una vez.
+# Formato: línea 1, el fallo; línea 2, cuándo; línea 3, el origen; después, los últimos mensajes del kernel.
+nota=/var/lib/sonara/panico
+case $1 in
+  provocar)
+    rm -f /run/sonara/panico; mkdir -p /var/lib/sonara
+    { echo 'sysrq triggered crash'; date '+%d/%m/%Y %H:%M'; echo 'Mantuviste la tecla R durante 4 segundos.'; dmesg | tail -n 160; } > $nota
+    sync; echo 6 > /proc/sys/kernel/panic; echo c > /proc/sysrq-trigger ;;
+  revisar)
+    if [ -s $nota ]; then mv $nota /run/sonara-fallo
+    else # uno que nadie pidió: algunos equipos guardan el registro del fallo
+      f=$(grep -rlsa 'Kernel panic - not syncing' /var/lib/systemd/pstore 2> /dev/null | head -n 1)
+      [ -n "$f" ] || exit 0
+      { sed -n 's/.*Kernel panic - not syncing: *//p' "$f" | head -n 1; date -r "$f" '+%d/%m/%Y %H:%M'; echo 'El kernel falló solo.'; tail -n 160 "$f"; } > /run/sonara-fallo
+      rm -rf /var/lib/systemd/pstore/*
+    fi
+    chmod 644 /run/sonara-fallo ;;
+esac
