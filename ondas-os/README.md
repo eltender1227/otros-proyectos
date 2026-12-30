@@ -32,7 +32,7 @@ El ratón y el dedo también funcionan.
 
 ## Cómo va a funcionar (propuesta)
 
-1. **Base:** Linux mínimo (Debian o Buildroot). No escribimos un kernel.
+1. **Base:** kernel Linux (decidido) con lo mínimo alrededor: arranque, drivers, sonido, video y esta interfaz. No escribimos un kernel propio.
 2. **Arranque:** encender, logo, reproductor a pantalla completa.
 3. **Interfaz:** esta misma, en un navegador en modo kiosco.
 4. **Motor:** `mpv` reproduce audio y video.
