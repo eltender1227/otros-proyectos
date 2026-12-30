@@ -1,6 +1,6 @@
 # Ondas para Android y Android TV
 
-Versión de prueba (0.2). Android 5.0 o posterior.
+Versión de prueba (0.3). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.

@@ -8,37 +8,98 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.GridView;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
     private final List<Track> items = new ArrayList<>();
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean videos;
-    private ListView list;
-    private TextView empty;
-    private Button now;
+    private GridView grid;
+    private TextView empty, nowTitle, nowArtist;
+    private Button musicTab, videoTab, play;
+    private LinearLayout mini;
+    private Ui.Art nowArt;
+    private Track shown;
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            refreshMini();
+            handler.postDelayed(this, 500);
+        }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout root = Ui.column(this);
-        LinearLayout tabs = new LinearLayout(this);
-        tabs.addView(Ui.button(this, "Música", v -> show(false)));
-        tabs.addView(Ui.button(this, "Videos", v -> show(true)));
-        root.addView(tabs);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView logo = Ui.bold(Ui.text(this, 20, Ui.ACCENT));
+        logo.setText("◉ Ondas");
+        logo.setPadding(0, 0, Ui.dp(this, 16), 0);
+        header.addView(logo);
+        musicTab = Ui.button(this, "Música", v -> show(false));
+        videoTab = Ui.button(this, "Videos", v -> show(true));
+        header.addView(musicTab);
+        header.addView(videoTab);
+        root.addView(header);
+
         empty = Ui.text(this, 16, Ui.DIM);
+        empty.setPadding(0, Ui.dp(this, 24), 0, 0);
         root.addView(empty);
-        list = new ListView(this);
-        list.setOnItemClickListener((parent, view, position, id) -> open(position));
-        root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
-        now = Ui.button(this, "Ahora suena", v -> startActivity(new Intent(this, NowPlayingActivity.class)));
-        root.addView(now, new LinearLayout.LayoutParams(-1, -2));
+
+        grid = new GridView(this);
+        grid.setNumColumns(GridView.AUTO_FIT);
+        grid.setColumnWidth(Ui.dp(this, 150));
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setVerticalSpacing(Ui.dp(this, 8));
+        grid.setSelector(Ui.focusable(this, Color.TRANSPARENT));
+        grid.setDrawSelectorOnTop(true);
+        grid.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        grid.setClipToPadding(false);
+        grid.setOnItemClickListener((parent, view, position, id) -> open(position));
+        root.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        mini = new LinearLayout(this);
+        mini.setGravity(Gravity.CENTER_VERTICAL);
+        mini.setBackground(Ui.box(this, Ui.PANEL, 0));
+        int pad = Ui.dp(this, 8);
+        mini.setPadding(pad, pad, pad, pad);
+        LinearLayout song = new LinearLayout(this);
+        song.setGravity(Gravity.CENTER_VERTICAL);
+        song.setFocusable(true);
+        song.setBackground(Ui.focusable(this, Color.TRANSPARENT));
+        song.setOnClickListener(v -> startActivity(new Intent(this, NowPlayingActivity.class)));
+        nowArt = new Ui.Art(this, 18);
+        song.addView(nowArt, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        nowTitle = Ui.bold(Ui.oneLine(this, 15, Ui.TEXT));
+        nowArtist = Ui.oneLine(this, 13, Ui.DIM);
+        names.addView(nowTitle);
+        names.addView(nowArtist);
+        song.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+        mini.addView(song, new LinearLayout.LayoutParams(0, -2, 1));
+        mini.addView(Ui.button(this, "⏮", v -> { if (PlayerService.current != null) PlayerService.current.skip(-1); }));
+        play = Ui.button(this, "▶", v -> { if (PlayerService.current != null) PlayerService.current.toggle(); });
+        mini.addView(play);
+        mini.addView(Ui.button(this, "⏭", v -> { if (PlayerService.current != null) PlayerService.current.skip(1); }));
+        root.addView(mini, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
 
         List<String> missing = new ArrayList<>();
@@ -59,25 +120,70 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         show(videos);
-        now.setVisibility(PlayerService.current == null ? Button.GONE : Button.VISIBLE);
+        tick.run();
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(tick);
+    }
+
+    private void refreshMini() {
+        Track t = PlayerService.track();
+        PlayerService s = PlayerService.current;
+        mini.setVisibility(s == null || t == null ? View.GONE : View.VISIBLE);
+        if (s == null || t == null) return;
+        play.setText(s.isPlaying() ? "⏸" : "▶");
+        if (t == shown) return;
+        shown = t;
+        nowArt.show(t);
+        nowTitle.setText(t.title);
+        nowArtist.setText(t.artist);
     }
 
     private void show(boolean wantVideos) {
         videos = wantVideos;
-        items.clear();
+        List<Track> found = new ArrayList<>();
         Uri base = videos ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String[] cols = videos ? new String[] {"_id", "title", "_data"} : new String[] {"_id", "title", "_data", "artist"};
         try (Cursor c = getContentResolver().query(base, cols, videos ? null : "is_music != 0", null,
                 "title COLLATE NOCASE")) {
             while (c != null && c.moveToNext())
-                items.add(new Track(ContentUris.withAppendedId(base, c.getLong(0)), c.getString(1),
-                        videos ? null : c.getString(3), c.getString(2)));
+                found.add(new Track(ContentUris.withAppendedId(base, c.getLong(0)), c.getString(1) == null ? "" : c.getString(1),
+                        videos ? null : c.getString(3), c.getString(2), videos));
         } catch (SecurityException e) {
-            items.clear();
+            found.clear();
         }
+        display(found);
+    }
+
+    void display(List<Track> found) {
+        items.clear();
+        items.addAll(found);
+        musicTab.setBackground(Ui.focusable(this, videos ? Color.TRANSPARENT : Ui.PANEL));
+        videoTab.setBackground(Ui.focusable(this, videos ? Ui.PANEL : Color.TRANSPARENT));
         empty.setText(items.isEmpty()
                 ? "No hay " + (videos ? "videos" : "música") + " o falta el permiso para leer archivos." : "");
-        list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, items));
+        empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        grid.setAdapter(new ArrayAdapter<Track>(this, 0, items) {
+            @Override public View getView(int position, View old, ViewGroup parent) {
+                LinearLayout card = (LinearLayout) old;
+                if (card == null) {
+                    card = new LinearLayout(MainActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    int p = Ui.dp(MainActivity.this, 8);
+                    card.setPadding(p, p, p, p);
+                    card.addView(new Ui.Art(MainActivity.this, 40), new LinearLayout.LayoutParams(-1, -2));
+                    card.addView(Ui.bold(Ui.oneLine(MainActivity.this, 15, Ui.TEXT)));
+                    card.addView(Ui.oneLine(MainActivity.this, 13, Ui.DIM));
+                }
+                Track t = getItem(position);
+                ((Ui.Art) card.getChildAt(0)).show(t);
+                ((TextView) card.getChildAt(1)).setText(t.title);
+                ((TextView) card.getChildAt(2)).setText(t.video ? "Video" : t.artist);
+                return card;
+            }
+        });
     }
 
     private void open(int position) {

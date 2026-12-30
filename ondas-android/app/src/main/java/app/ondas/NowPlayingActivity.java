@@ -1,6 +1,8 @@
 package app.ondas;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.widget.ProgressBar;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,7 +22,9 @@ import java.nio.charset.StandardCharsets;
 
 public class NowPlayingActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private TextView title, time, words;
+    private TextView title, artist, time, words;
+    private Ui.Art art;
+    private ProgressBar bar;
     private ScrollView scroll;
     private Button play;
     private Track shown;
@@ -37,21 +41,47 @@ public class NowPlayingActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout root = Ui.column(this);
-        title = Ui.text(this, 22, Ui.TEXT);
-        time = Ui.text(this, 14, Ui.DIM);
+        boolean wide = getResources().getDisplayMetrics().widthPixels > getResources().getDisplayMetrics().heightPixels;
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER);
+
+        LinearLayout song = new LinearLayout(this);
+        song.setOrientation(LinearLayout.VERTICAL);
+        song.setGravity(Gravity.CENTER);
+        art = new Ui.Art(this, 72);
+        int side = Ui.dp(this, wide ? 200 : 230);
+        song.addView(art, new LinearLayout.LayoutParams(side, side));
+        title = Ui.bold(Ui.oneLine(this, 22, Ui.TEXT));
+        artist = Ui.oneLine(this, 15, Ui.DIM);
+        title.setGravity(Gravity.CENTER);
+        artist.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(this, 10), 0, 0);
+        song.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        song.addView(artist, new LinearLayout.LayoutParams(-1, -2));
+        body.addView(song, wide ? new LinearLayout.LayoutParams(0, -1, 2) : new LinearLayout.LayoutParams(-1, -2));
+
         words = Ui.text(this, 20, Ui.DIM);
         words.setGravity(Gravity.CENTER_HORIZONTAL);
+        words.setLineSpacing(0, 1.3f);
         scroll = new ScrollView(this);
         scroll.addView(words);
+        body.addView(scroll, wide ? new LinearLayout.LayoutParams(0, -1, 3) : new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
+        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        time = Ui.text(this, 13, Ui.DIM);
+        time.setGravity(Gravity.CENTER);
+        root.addView(time, new LinearLayout.LayoutParams(-1, -2));
+
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
         controls.addView(Ui.button(this, "⏮", v -> { if (service() != null) service().skip(-1); }));
-        play = Ui.button(this, "⏯", v -> { if (service() != null) service().toggle(); });
+        play = Ui.button(this, "▶", v -> { if (service() != null) service().toggle(); });
         controls.addView(play);
         controls.addView(Ui.button(this, "⏭", v -> { if (service() != null) service().skip(1); }));
-        root.addView(title);
-        root.addView(time);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(controls);
         setContentView(root);
         play.requestFocus();
@@ -82,6 +112,8 @@ public class NowPlayingActivity extends Activity {
         if (t != shown) load(t);
         int pos = s == null ? 0 : s.position();
         time.setText(clock(pos) + " / " + clock(s == null ? 0 : s.duration()));
+        bar.setMax(s == null ? 0 : s.duration());
+        bar.setProgress(pos);
         play.setText(s != null && s.isPlaying() ? "⏸" : "▶");
         if (lyrics == null || !lyrics.synced) return;
         int i = lyrics.indexAt(pos);
@@ -94,7 +126,9 @@ public class NowPlayingActivity extends Activity {
 
     private void load(Track t) {
         shown = t;
-        title.setText(t.artist == null ? t.title : t.title + " · " + t.artist);
+        title.setText(t.title);
+        artist.setText(t.artist);
+        art.show(t);
         lyrics = null;
         words.setText("Buscando la letra…");
         scroll.scrollTo(0, 0);
