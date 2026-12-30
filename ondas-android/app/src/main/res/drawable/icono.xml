@@ -1,6 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="oval"><solid android:color="#0D0F14" /><size android:width="96dp" android:height="96dp" /></shape></item>
-    <item android:top="16dp" android:bottom="16dp" android:left="16dp" android:right="16dp"><shape android:shape="oval"><stroke android:width="8dp" android:color="#FFB547" /></shape></item>
-    <item android:top="36dp" android:bottom="36dp" android:left="36dp" android:right="36dp"><shape android:shape="oval"><solid android:color="#FFB547" /></shape></item>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="600" android:viewportHeight="600">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M300 0a300 300 0 1 0 0.01 0z" />
+    <group android:translateX="97" android:translateY="92">
+        <path android:fillColor="#FF7A0A" android:pathData="M121 97L128 90L312 13L323 18L324 236L340 246L298 250L298 88L143 155L143 366C140 385 120 408 88 418C55 428 27 414 25 388C23 362 48 337 82 330C98 327 112 328 121 333Z" />
+        <path android:fillColor="#FF7F27" android:pathData="M201 155L391 277L189 383Z" />
+    </group>
+</vector>

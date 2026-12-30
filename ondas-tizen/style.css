@@ -39,3 +39,4 @@ footer { position: fixed; left: 0; bottom: 0; width: 1920px; height: 160px; back
 #phone button.on { color: #ffb547; }
 #keys { width: 600px; margin: 0 auto; }
 #keys button { height: 84px; }
+.logo .mark { width: 52px; height: 52px; }
