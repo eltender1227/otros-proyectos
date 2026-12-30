@@ -130,7 +130,9 @@ setInterval(()=>{
 const pad={0:'Enter',1:'Escape',9:' ',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
 const held={};
 (function poll(){
-  const g=[...(navigator.getGamepads?.()||[])].find(Boolean);
+  let g;
+  try { g=[...(navigator.getGamepads?.()||[])].find(Boolean); }
+  catch { return; } // vistas previas que no permiten mandos: seguir sin ellos
   for(const i in pad){
     const down=!!g?.buttons[i]?.pressed;
     if(down && !held[i]) document.dispatchEvent(new KeyboardEvent('keydown',{key:pad[i],cancelable:true}));
