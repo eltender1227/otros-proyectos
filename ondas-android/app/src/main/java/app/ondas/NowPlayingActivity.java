@@ -9,6 +9,8 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -16,7 +18,7 @@ import android.widget.SeekBar;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.SpannableStringBuilder;
+import android.text.Spannable;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.transition.TransitionManager;
@@ -52,6 +54,7 @@ public class NowPlayingActivity extends Activity {
     private ImageButton again;
     private boolean dragging;
     private int line = -2;
+    private ValueAnimator fade;
 
     // tras 5 segundos sin tocar nada, los botones se van y el progreso queda abajo
     private final Runnable hide = () -> { if (!dragging) setQuiet(true); else wake(); };
@@ -92,6 +95,7 @@ public class NowPlayingActivity extends Activity {
         words.setLineSpacing(0, 1.3f);
         scroll = new ScrollView(this);
         scroll.addView(words);
+        scroll.setVisibility(View.GONE);
         body.addView(scroll, wide ? new LinearLayout.LayoutParams(0, -1, 3) : new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -282,7 +286,11 @@ public class NowPlayingActivity extends Activity {
         textButton.setVisibility(lyrics == null ? View.GONE : View.VISIBLE);
         textButton.setColorFilter(on ? Ui.ACCENT : Ui.TEXT);
         textButton.setContentDescription(on ? "Ocultar la letra" : "Ver la letra");
-        scroll.setVisibility(lyrics != null && on ? View.VISIBLE : View.GONE);
+        int wanted = lyrics != null && on ? View.VISIBLE : View.GONE;
+        if (scroll.getVisibility() != wanted) {
+            TransitionManager.beginDelayedTransition(page); // la carátula se desliza y la letra se desvanece
+            scroll.setVisibility(wanted);
+        }
         if (lyrics != null && on) {
             line = -2;
             draw(-1);
@@ -296,6 +304,14 @@ public class NowPlayingActivity extends Activity {
         add.setContentDescription(in ? "Quitar de la playlist" : "Añadir a la playlist");
     }
 
+    /** Entrada suave al cambiar de canción. */
+    private static void enter(View v, float scale) {
+        v.setAlpha(0);
+        v.setScaleX(scale);
+        v.setScaleY(scale);
+        v.animate().alpha(1).scaleX(1).scaleY(1).setDuration(450);
+    }
+
     private void load(Track t) {
         shown = t;
         showInList();
@@ -304,14 +320,15 @@ public class NowPlayingActivity extends Activity {
         art.show(t);
         lyrics = null;
         words.setText("");
-        showLyrics();
+        enter(art, 0.85f);
+        enter(title, 1);
+        enter(artist, 1);
         scroll.scrollTo(0, 0);
         new Thread(() -> {
             String raw = read(t);
             runOnUiThread(() -> {
                 if (shown != t) return;
-                if (raw == null || raw.trim().isEmpty()) return;
-                lyrics = Lyrics.parse(raw);
+                if (raw != null && !raw.trim().isEmpty()) lyrics = Lyrics.parse(raw);
                 showLyrics();
             });
         }).start();
@@ -340,23 +357,46 @@ public class NowPlayingActivity extends Activity {
         }
     }
 
+    /** Marca la línea actual: el color pasa poco a poco de la anterior a la nueva. */
     private void draw(int current) {
+        int before = line;
         line = current;
-        SpannableStringBuilder text = new SpannableStringBuilder();
-        int start = 0;
-        for (int i = 0; i < lyrics.lines.size(); i++) {
-            int from = text.length();
-            text.append(lyrics.lines.get(i).text).append('\n');
-            if (i == current) {
-                start = from;
-                text.setSpan(new ForegroundColorSpan(Ui.ACCENT), from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
+        if (before == -2) {
+            StringBuilder all = new StringBuilder();
+            for (Lyrics.Line l : lyrics.lines) all.append(l.text).append('\n');
+            words.setText(all, TextView.BufferType.SPANNABLE);
         }
-        words.setText(text);
-        final int at = start;
-        if (current >= 0) words.post(() -> {
-            if (words.getLayout() != null) scroll.smoothScrollTo(0,
-                    words.getLayout().getLineTop(words.getLayout().getLineForOffset(at)) - scroll.getHeight() / 3);
+        if (fade != null) fade.end();
+        Spannable text = (Spannable) words.getText();
+        for (ForegroundColorSpan old : text.getSpans(0, text.length(), ForegroundColorSpan.class)) text.removeSpan(old);
+        ArgbEvaluator mix = new ArgbEvaluator();
+        ForegroundColorSpan[] spans = new ForegroundColorSpan[2];
+        fade = ValueAnimator.ofFloat(0, 1);
+        fade.setDuration(350);
+        fade.addUpdateListener(a -> {
+            if (words.getText() != text) return;
+            float f = (float) a.getAnimatedValue();
+            paint(text, spans, 0, before, (int) mix.evaluate(f, Ui.ACCENT, Ui.DIM));
+            paint(text, spans, 1, current, (int) mix.evaluate(f, Ui.DIM, Ui.ACCENT));
         });
+        fade.start();
+        if (current >= 0) words.post(() -> {
+            if (words.getLayout() != null && words.getText() == text) scroll.smoothScrollTo(0,
+                    words.getLayout().getLineTop(words.getLayout().getLineForOffset(startOf(current))) - scroll.getHeight() / 3);
+        });
+    }
+
+    private int startOf(int row) {
+        int at = 0;
+        for (int i = 0; i < row && lyrics != null; i++) at += lyrics.lines.get(i).text.length() + 1;
+        return at;
+    }
+
+    private void paint(Spannable text, ForegroundColorSpan[] spans, int slot, int row, int color) {
+        if (row < 0 || lyrics == null || row >= lyrics.lines.size()) return;
+        if (spans[slot] != null) text.removeSpan(spans[slot]);
+        spans[slot] = new ForegroundColorSpan(color);
+        int from = startOf(row);
+        text.setSpan(spans[slot], from, from + lyrics.lines.get(row).text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 }

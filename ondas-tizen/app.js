@@ -160,7 +160,7 @@ function showWords() {
   var has = $('#words').children.length > 0, on = wantsWords();
   $('#showwords').hidden = !has;
   $('#showwords').className = on ? 'on' : '';
-  $('#words').hidden = !has || !on;
+  $('#words').className = has && on ? '' : 'off'; // el CSS desliza la carátula y desvanece la letra
   line = -2;
 }
 
@@ -198,6 +198,10 @@ function play(i) {
   markFav();
   $('#backdrop').style.background = $('#art').style.background;
   document.body.className = t.kind === 'v' ? 'video' : '';
+  var song = $('.song');
+  song.className = 'song';
+  song.offsetWidth; // obliga a empezar la animación de nuevo
+  song.className = 'song enter';
   if (t.kind === 'm') loadLyrics(t);
   open(true);
 }
@@ -232,10 +236,9 @@ function loadLyrics(t) {
   lyrics = null;
   line = -2;
   $('#words').textContent = '';
-  showWords();
   function use(raw) {
     if (queue[index] !== t) return;
-    if (!raw || !raw.trim()) return;
+    if (!raw || !raw.trim()) return showWords();
     lyrics = Lyrics.parse(raw);
     $('#words').textContent = '';
     lyrics.lines.forEach(function (l) {

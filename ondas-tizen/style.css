@@ -49,3 +49,13 @@ footer { transition: transform .4s; }
 html.quiet footer { transform: translateY(140px); }
 html.quiet #now, html.quiet #player { height: 1060px; }
 html.quiet #waves { top: 280px; }
+/* animaciones: cambio de línea, letra / solo carátula y cambio de canción */
+#words { scroll-behavior: smooth; transition: flex-grow .6s ease, opacity .4s ease; }
+#words.off { flex-grow: 0; opacity: 0; }
+#words div { width: 1100px; transform: scale(.9); transition: transform .35s ease, color .35s ease; animation: appear .5s ease; }
+#words div.on { transform: scale(1); }
+.song { flex-shrink: 0; }
+.song.enter .art { animation: cover .5s ease; }
+.song.enter h1 { animation: appear .5s ease; }
+@keyframes cover { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
