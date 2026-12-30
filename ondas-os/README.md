@@ -39,8 +39,16 @@ El ratón y el dedo también funcionan.
 5. **Servicio local:** un programa pequeño une la interfaz con `mpv`, escanea la biblioteca y detecta USB.
 6. **Entrega:** una imagen para grabar en USB o tarjeta SD.
 
+## Equipo
+
+Mini PC con Intel Atom. Hay que cuidar:
+
+- Que el video se decodifique con la gráfica (VA-API), según lo que soporte el chip.
+- Que la interfaz sea ligera; si el navegador pesa demasiado, se cambia por algo nativo.
+- Que algunos mini PC con Atom arrancan con UEFI de 32 bits aunque el procesador sea de 64.
+
 ## Por decidir
 
-- Equipo: PC, Raspberry Pi u otro.
+- Modelo exacto del Atom y memoria RAM.
 - Si habrá contenido de internet o solo archivos locales.
 - Nombre y estilo.
