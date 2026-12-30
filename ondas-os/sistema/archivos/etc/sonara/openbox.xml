@@ -5,8 +5,11 @@
   <theme><name>Clearlooks</name><titleLayout>LMC</titleLayout></theme>
   <desktops><number>1</number></desktops>
   <keyboard>
-    <keybind key="C-A-F2"><action name="Execute"><command>touch /run/sonara/terminal</command></action></keybind>
-    <keybind key="C-A-T"><action name="Execute"><command>touch /run/sonara/terminal</command></action></keybind>
+    <!-- abre la terminal; si ya estaba abierta detrás de Sonara, la trae al frente -->
+    <keybind key="C-A-F2"><action name="Execute"><command>touch /run/sonara/terminal</command></action>
+      <action name="ForEach"><query><class>SonaraTerminal</class></query><then><action name="Focus"/><action name="Raise"/></then></action></keybind>
+    <keybind key="C-A-T"><action name="Execute"><command>touch /run/sonara/terminal</command></action>
+      <action name="ForEach"><query><class>SonaraTerminal</class></query><then><action name="Focus"/><action name="Raise"/></then></action></keybind>
   </keyboard>
   <mouse>
     <context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
