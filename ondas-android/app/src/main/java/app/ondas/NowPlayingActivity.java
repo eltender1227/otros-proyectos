@@ -40,6 +40,7 @@ public class NowPlayingActivity extends Activity {
     private ImageButton play;
     private Track shown;
     private Lyrics lyrics;
+    private ImageButton add;
     private ImageView backdrop;
     private Object blurred;
     private ImageButton again;
@@ -111,6 +112,12 @@ public class NowPlayingActivity extends Activity {
         again = Ui.iconButton(this, R.drawable.ic_repeat, "Repetir", v -> { PlayerService.repeat = !PlayerService.repeat; showRepeat(); });
         showRepeat();
         controls.addView(again);
+        add = Ui.iconButton(this, R.drawable.ic_add, "Añadir a la playlist", v -> {
+            if (shown == null) return;
+            Playlist.toggle(this, shown);
+            showInList();
+        });
+        controls.addView(add);
         root.addView(controls);
         root.setBackgroundColor(Color.TRANSPARENT);
         FrameLayout screen = new FrameLayout(this);
@@ -191,8 +198,16 @@ public class NowPlayingActivity extends Activity {
         backdrop.setImageBitmap(Blur.soften(small, 4, 3));
     }
 
+    private void showInList() {
+        boolean in = Playlist.has(this, shown);
+        add.setImageResource(in ? R.drawable.ic_done : R.drawable.ic_add);
+        add.setColorFilter(in ? Ui.ACCENT : Ui.TEXT);
+        add.setContentDescription(in ? "Quitar de la playlist" : "Añadir a la playlist");
+    }
+
     private void load(Track t) {
         shown = t;
+        showInList();
         title.setText(t.title);
         artist.setText(t.artist);
         art.show(t);

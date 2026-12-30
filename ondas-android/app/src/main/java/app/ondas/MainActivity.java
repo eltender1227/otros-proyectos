@@ -15,6 +15,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.GridView;
+import android.widget.HorizontalScrollView;
+import android.widget.Toast;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.ArrayAdapter;
@@ -28,10 +30,10 @@ import java.util.List;
 public class MainActivity extends Activity {
     private final List<Track> items = new ArrayList<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean videos;
+    private boolean videos, playlist;
     private GridView grid;
     private TextView empty, nowTitle, nowArtist;
-    private Button musicTab, videoTab;
+    private Button musicTab, videoTab, listTab;
     private ImageButton play;
     private LinearLayout mini;
     private Ui.Art nowArt;
@@ -55,14 +57,18 @@ public class MainActivity extends Activity {
         Ui.withIcon(logo, R.drawable.ic_logo);
         logo.setPadding(0, 0, Ui.dp(this, 16), 0);
         header.addView(logo);
-        musicTab = Ui.button(this, "Música", v -> show(false));
-        videoTab = Ui.button(this, "Videos", v -> show(true));
+        musicTab = Ui.button(this, "Música", v -> { playlist = false; show(false); });
+        videoTab = Ui.button(this, "Videos", v -> { playlist = false; show(true); });
+        listTab = Ui.withIcon(Ui.button(this, "Playlist", v -> { playlist = true; show(false); }), R.drawable.ic_list);
         Ui.withIcon(musicTab, R.drawable.ic_note);
         Ui.withIcon(videoTab, R.drawable.ic_video);
         header.addView(musicTab);
         header.addView(videoTab);
+        header.addView(listTab);
         header.addView(Ui.withIcon(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))), R.drawable.ic_phone));
-        root.addView(header);
+        HorizontalScrollView tabs = new HorizontalScrollView(this);
+        tabs.addView(header);
+        root.addView(tabs);
 
         empty = Ui.text(this, 16, Ui.DIM);
         empty.setPadding(0, Ui.dp(this, 24), 0, 0);
@@ -78,6 +84,13 @@ public class MainActivity extends Activity {
         grid.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
         grid.setClipToPadding(false);
         grid.setOnItemClickListener((parent, view, position, id) -> open(position));
+        grid.setOnItemLongClickListener((parent, view, position, id) -> {
+            if (videos) return false;
+            boolean added = Playlist.toggle(this, items.get(position));
+            Toast.makeText(this, added ? "Añadida a la playlist" : "Quitada de la playlist", Toast.LENGTH_SHORT).show();
+            if (playlist) show(false);
+            return true;
+        });
         root.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
 
         mini = new LinearLayout(this);
@@ -160,16 +173,24 @@ public class MainActivity extends Activity {
         } catch (SecurityException e) {
             found.clear();
         }
+        if (playlist) {
+            List<Track> mine = new ArrayList<>();
+            for (String uri : Playlist.songs(this))
+                for (Track t : found) if (t.uri.toString().equals(uri)) mine.add(t);
+            found = mine;
+        }
         display(found);
     }
 
     void display(List<Track> found) {
         items.clear();
         items.addAll(found);
-        musicTab.setBackground(Ui.focusable(this, videos ? Color.TRANSPARENT : Ui.PANEL));
+        musicTab.setBackground(Ui.focusable(this, videos || playlist ? Color.TRANSPARENT : Ui.PANEL));
         videoTab.setBackground(Ui.focusable(this, videos ? Ui.PANEL : Color.TRANSPARENT));
-        empty.setText(items.isEmpty()
-                ? "No hay " + (videos ? "videos" : "música") + " o falta el permiso para leer archivos." : "");
+        listTab.setBackground(Ui.focusable(this, playlist ? Ui.PANEL : Color.TRANSPARENT));
+        empty.setText(!items.isEmpty() ? "" : playlist
+                ? "Tu playlist está vacía. Mantén presionada una canción para añadirla."
+                : "No hay " + (videos ? "videos" : "música") + " o falta el permiso para leer archivos.");
         empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         grid.setAdapter(new ArrayAdapter<Track>(this, 0, items) {
             @Override public View getView(int position, View old, ViewGroup parent) {

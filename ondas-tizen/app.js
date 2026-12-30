@@ -54,10 +54,11 @@ function paint(el, t) {
 function show(message) {
   var box = $('#library');
   box.textContent = '';
-  list = all.concat(remote).filter(function (t) { return t.kind === tab; });
+  list = tab !== 'p' ? all.concat(remote).filter(function (t) { return t.kind === tab; })
+    : saved().map(function (uri) { return all.filter(function (t) { return t.uri === uri; })[0]; }).filter(Boolean);
   if (message || !list.length) {
     var p = document.createElement('p');
-    p.textContent = message || 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».';
+    p.textContent = message || (tab === 'p' ? 'Tu playlist está vacía. Pon una canción y toca el botón de añadir.' : 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».');
     box.appendChild(p);
   } else list.forEach(function (t, i) {
     var b = document.createElement('button');
@@ -150,6 +151,28 @@ setInterval(function () {
 });
 try { typed.ip = localStorage.ip || ''; } catch (e) { /* igual */ }
 
+// ---------- playlist ----------
+var LIST_ADD = 'M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM17 13h2v3h3v2h-3v3h-2v-3h-3v-2h3z', LIST_DONE = 'M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM13 17l2-2 2 2 4-4 2 2-6 6z';
+function saved() {
+  try { return JSON.parse(localStorage.playlist || '[]'); } catch (e) { return []; }
+}
+function markFav() {
+  var t = queue[index];
+  $('#fav').hidden = !t || t.kind !== 'm' || !!t.remote;
+  var inside = !!t && saved().indexOf(t.uri) >= 0;
+  $('#fav').className = inside ? 'on' : '';
+  $('#fav').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (inside ? LIST_DONE : LIST_ADD) + '"/></svg>';
+}
+function toggleFav() {
+  var t = queue[index], songs = saved();
+  if (!t) return;
+  var at = songs.indexOf(t.uri);
+  if (at < 0) songs.push(t.uri); else songs.splice(at, 1);
+  try { localStorage.playlist = JSON.stringify(songs); } catch (e) { /* sin espacio */ }
+  markFav();
+  if (tab === 'p') show();
+}
+
 // ---------- reproducción ----------
 function play(i) {
   index = (i + queue.length) % queue.length;
@@ -159,6 +182,7 @@ function play(i) {
   $('#bar').hidden = false;
   $('#name').textContent = $('#title').textContent = t.title;
   paint($('#art'), t);
+  markFav();
   $('#backdrop').style.background = $('#art').style.background;
   document.body.className = t.kind === 'v' ? 'video' : '';
   if (t.kind === 'm') loadLyrics(t);
@@ -248,6 +272,7 @@ document.addEventListener('click', function (e) {
   else if (d === 'prev') play(index - 1);
   else if (d === 'next') play(index + 1);
   else if (d === 'open') open(true);
+  else if (d === 'fav') toggleFav();
   else if (d === 'back') seek(-15);
   else if (d === 'forward') seek(15);
   else if (d === 'repeat') { repeat = !repeat; b.className = repeat ? 'on' : ''; }
