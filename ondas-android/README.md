@@ -1,6 +1,6 @@
 # Ondas para Android y Android TV
 
-Versión de prueba (0.3). Android 5.0 o posterior.
+Versión de prueba (0.4). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
@@ -15,10 +15,14 @@ Aparece en la pantalla "Ahora suena":
 
 En Android 11 o posterior el sistema puede impedir leer el `.lrc`; la letra incrustada sí funciona. No se busca letra en internet.
 
+## Pasar la música a la tele
+
+Botón **A la tele** → **Compartir mi música**. En una tele Samsung con Ondas (ver `ondas-tizen`), en **Del celular**, se escriben la dirección y el código. La música suena desde el celular, que debe seguir en el mismo Wi-Fi: no se copia a la tele. No va cifrada, así que úsalo solo en el Wi-Fi de casa.
+
 ## Compilar
 
 Con el SDK de Android 34 y Gradle 8.9 o posterior: `gradle assembleDebug`. El APK queda en `app/build/outputs/apk/debug/`.
 
 ## Pendiente
 
-Recibir música por Wi-Fi y DVD (ver `ondas-os`).
+Conectarse al celular desde Android TV, y DVD (ver `ondas-os`).

@@ -1,4 +1,5 @@
 var AUDIO = /\.(mp3|m4a|aac|flac|ogg|wav)$/i, VIDEO = /\.(mp4|mkv|webm|mov|avi)$/i;
+var remote = [], field = 'ip', typed = { ip: '', code: '' };
 var all = [], list = [], queue = [], index = -1, tab = 'm', lyrics = null, line = -2;
 var $ = function (s) { return document.querySelector(s); };
 var player = $('#player');
@@ -51,7 +52,7 @@ function paint(el, t) {
 function show(message) {
   var box = $('#library');
   box.textContent = '';
-  list = all.filter(function (t) { return t.kind === tab; });
+  list = all.concat(remote).filter(function (t) { return t.kind === tab; });
   if (message || !list.length) {
     var p = document.createElement('p');
     p.textContent = message || 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».';
@@ -63,13 +64,58 @@ function show(message) {
     b.innerHTML = '<div class="art"></div><b></b><small></small>';
     paint(b.children[0], t);
     b.children[1].textContent = t.title;
-    b.children[2].textContent = tab === 'v' ? 'Video' : 'Música';
+    b.children[2].textContent = t.artist || (tab === 'v' ? 'Video' : 'Música');
     box.appendChild(b);
   });
   [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
     b.className = b.getAttribute('data-tab') === tab ? 'on' : '';
   });
 }
+
+// ---------- música del celular ----------
+function phone(yes) {
+  $('#phone').hidden = !yes;
+  $('#library').hidden = yes;
+  $('#status').textContent = '';
+  if (yes) { pick('ip'); $('[data-key="1"]').focus(); }
+  else $('[data-tab="' + tab + '"]').focus();
+}
+function pick(name) {
+  field = name;
+  ['ip', 'code'].forEach(function (n) {
+    $('#' + n).textContent = typed[n];
+    $('[data-field="' + n + '"]').className = n === field ? 'on' : '';
+  });
+}
+function type(key) {
+  if (key === 'Borrar') typed[field] = typed[field].slice(0, -1);
+  else if (typed[field].length < (field === 'ip' ? 15 : 6)) typed[field] += key;
+  pick(field);
+}
+function connect() {
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(typed.ip) || !/^\d{6}$/.test(typed.code)) {
+    $('#status').textContent = 'Revisa la dirección y el código de 6 números.';
+    return;
+  }
+  var base = 'http://' + typed.ip + ':8765/' + typed.code + '/';
+  $('#status').textContent = 'Conectando…';
+  get(base + 'list.json', 'text', function (body) {
+    remote = JSON.parse(body).map(function (s, i) {
+      return { kind: 'm', title: s.title, artist: s.artist, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
+    });
+    try { localStorage.ip = typed.ip; } catch (e) { /* sin almacenamiento: se escribe otra vez */ }
+    tab = 'm';
+    show();
+    phone(false);
+  }, function () { $('#status').textContent = 'No pude conectar. ¿Mismo Wi-Fi y código correcto?'; });
+}
+['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'Borrar', 'Conectar'].forEach(function (k) {
+  var b = document.createElement('button');
+  b.textContent = k;
+  b.setAttribute('data-key', k);
+  $('#keys').appendChild(b);
+});
+try { typed.ip = localStorage.ip || ''; } catch (e) { /* igual */ }
 
 // ---------- reproducción ----------
 function play(i) {
@@ -88,6 +134,7 @@ function open(yes) {
   $('#now').hidden = !yes;
   $('#library').hidden = yes;
   $('header').hidden = yes;
+  $('#phone').hidden = true;
   if (!yes && queue[index].kind === 'v') { player.pause(); document.body.className = ''; }
   if (yes && queue[index].kind === 'v') document.body.className = 'video';
   (yes ? $('#toggle') : $('[data-tab="' + tab + '"]')).focus();
@@ -101,7 +148,7 @@ function get(uri, type, ok, fail) {
   var x = new XMLHttpRequest();
   x.open('GET', uri);
   x.responseType = type;
-  x.onload = function () { ok(x.response); };
+  x.onload = function () { if (x.status >= 400) fail(); else ok(x.response); };
   x.onerror = fail;
   x.send();
 }
@@ -149,7 +196,12 @@ document.addEventListener('click', function (e) {
   while (b && b.tagName !== 'BUTTON') b = b.parentNode;
   if (!b) return;
   var d = b.getAttribute('data-do'), t = b.getAttribute('data-tab'), p = b.getAttribute('data-play');
-  if (t) { tab = t; show(); }
+  var f = b.getAttribute('data-field'), k = b.getAttribute('data-key');
+  if (t) { tab = t; phone(false); show(); }
+  else if (d === 'phone') phone(true);
+  else if (f) pick(f);
+  else if (k === 'Conectar') connect();
+  else if (k) type(k);
   else if (p !== null) { queue = list.slice(); play(+p); }
   else if (d === 'scan') scan();
   else if (d === 'toggle') toggle();
@@ -176,9 +228,11 @@ function move(dx, dy) {
 var KEYS = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] };
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode, playing = index >= 0;
-  if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
+  if (!$('#phone').hidden && k >= 48 && k <= 57) type(String(k - 48));
+  else if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
   else if (k === 10009 || k === 27) { // Atrás
     if (!$('#now').hidden) open(false);
+    else if (!$('#phone').hidden) phone(false);
     else if (window.tizen) tizen.application.getCurrentApplication().exit();
   }
   else if (playing && (k === 10252 || k === 415 && player.paused || k === 19 && !player.paused)) toggle();

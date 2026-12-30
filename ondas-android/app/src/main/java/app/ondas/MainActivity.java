@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         videoTab = Ui.button(this, "Videos", v -> show(true));
         header.addView(musicTab);
         header.addView(videoTab);
+        header.addView(Ui.button(this, "A la tele", v -> startActivity(new Intent(this, ShareActivity.class))));
         root.addView(header);
 
         empty = Ui.text(this, 16, Ui.DIM);

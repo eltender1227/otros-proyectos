@@ -26,3 +26,9 @@ footer { position: fixed; left: 0; bottom: 0; width: 1920px; height: 160px; back
 .progress i { display: block; height: 100%; width: 0; background: #ffb547; }
 #name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #time { color: #8d93a3; margin: 0 30px; }
+#phone { height: 790px; padding: 0 60px; text-align: center; }
+#phone p { color: #8d93a3; margin: 24px 0; }
+#phone button { background: #171a22; min-width: 160px; margin: 0 8px 16px; }
+#phone button.on { color: #ffb547; }
+#keys { width: 600px; margin: 0 auto; }
+#keys button { height: 84px; }

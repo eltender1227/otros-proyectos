@@ -1,9 +1,13 @@
 # Ondas para Tizen (teles Samsung)
 
-Versión de prueba 0.1. **No se ha probado en una tele.**
+Versión de prueba 0.2. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
+
+## Música del celular
+
+En el celular (app Ondas para Android): **A la tele** → **Compartir mi música**. En la tele: **Del celular**, escribe la dirección y el código. Suena desde el celular, sin copiarse a la tele.
 
 ## Instalar
 
