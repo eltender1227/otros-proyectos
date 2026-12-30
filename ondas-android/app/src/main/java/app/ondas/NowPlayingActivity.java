@@ -121,6 +121,10 @@ public class NowPlayingActivity extends Activity {
             showInList();
         });
         controls.addView(add);
+        controls.addView(Ui.iconButton(this, R.drawable.ic_shuffle, "Canción al azar", v -> {
+            int songs = PlayerService.queue.size();
+            if (service() != null && songs > 1) service().skip(1 + (int) (Math.random() * (songs - 1)));
+        }));
         textButton = Ui.iconButton(this, R.drawable.ic_lyrics, "Ocultar la letra", v -> {
             prefs().edit().putBoolean("lyrics", !wantsLyrics()).apply();
             showLyrics();

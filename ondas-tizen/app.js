@@ -293,6 +293,9 @@ document.addEventListener('click', function (e) {
   else if (d === 'prev') play(index - 1);
   else if (d === 'next') play(index + 1);
   else if (d === 'open') open(true);
+  else if (d === 'random') { // cualquier otra canción de la lista que suena
+    if (queue.length > 1) play(index + 1 + Math.floor(Math.random() * (queue.length - 1)));
+  }
   else if (d === 'fav') toggleFav();
   else if (d === 'words') {
     try { localStorage.words = wantsWords() ? 'no' : 'si'; } catch (e) { /* sin espacio */ }
