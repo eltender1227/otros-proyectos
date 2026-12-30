@@ -45,3 +45,7 @@ footer { position: fixed; left: 0; bottom: 0; width: 1920px; height: 160px; back
 #waves.on i { animation-play-state: running; }
 #waves:not(.on) i { animation-name: none; }
 @keyframes wave { from { transform: scaleY(.08); } to { transform: scaleY(1); } }
+footer { transition: transform .4s; }
+html.quiet footer { transform: translateY(140px); }
+html.quiet #now, html.quiet #player { height: 1060px; }
+html.quiet #waves { top: 280px; }

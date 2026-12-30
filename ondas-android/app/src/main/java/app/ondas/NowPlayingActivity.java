@@ -19,6 +19,7 @@ import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.transition.TransitionManager;
 import android.view.View;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -43,11 +44,17 @@ public class NowPlayingActivity extends Activity {
     private Track shown;
     private Lyrics lyrics;
     private ImageButton add, textButton;
+    private LinearLayout page, controls;
+    private boolean quiet;
+    private int swallowed;
     private ImageView backdrop;
     private Object blurred;
     private ImageButton again;
     private boolean dragging;
     private int line = -2;
+
+    // tras 5 segundos sin tocar nada, los botones se van y el progreso queda abajo
+    private final Runnable hide = () -> { if (!dragging) setQuiet(true); else wake(); };
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -104,7 +111,8 @@ public class NowPlayingActivity extends Activity {
         time.setGravity(Gravity.CENTER);
         root.addView(time, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout controls = new LinearLayout(this);
+        controls = new LinearLayout(this);
+        page = root;
         controls.setGravity(Gravity.CENTER);
         controls.addView(Ui.iconButton(this, R.drawable.ic_prev, "Anterior", v -> { if (service() != null) service().skip(-1); }));
         controls.addView(Ui.iconButton(this, R.drawable.ic_back, "Atrasar 15 segundos", v -> jump(-15000)));
@@ -153,6 +161,43 @@ public class NowPlayingActivity extends Activity {
         play.requestFocus();
     }
 
+    private void setQuiet(boolean hidden) {
+        if (quiet == hidden) return;
+        quiet = hidden;
+        TransitionManager.beginDelayedTransition(page);
+        time.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        controls.setVisibility(hidden ? View.GONE : View.VISIBLE);
+    }
+
+    private void wake() {
+        setQuiet(false);
+        handler.removeCallbacks(hide);
+        handler.postDelayed(hide, 5000);
+    }
+
+    @Override public void onUserInteraction() { wake(); }
+
+    /** Escondidos, la primera flecha u OK del control solo los trae de vuelta. */
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = event.getKeyCode();
+        if (event.getAction() == KeyEvent.ACTION_UP && key == swallowed) {
+            swallowed = 0;
+            return true;
+        }
+        boolean moves = key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
+                || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT
+                || key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER
+                || key == KeyEvent.KEYCODE_BUTTON_A;
+        if (quiet && moves && event.getAction() == KeyEvent.ACTION_DOWN) {
+            swallowed = key;
+            wake();
+            play.requestFocus();
+            return true;
+        }
+        wake();
+        return super.dispatchKeyEvent(event);
+    }
+
     private static PlayerService service() { return PlayerService.current; }
 
     private void jump(int ms) {
@@ -165,8 +210,8 @@ public class NowPlayingActivity extends Activity {
         again.setContentDescription(PlayerService.repeat ? "Repetir activado" : "Repetir desactivado");
     }
 
-    @Override protected void onResume() { super.onResume(); tick.run(); }
-    @Override protected void onPause() { super.onPause(); handler.removeCallbacks(tick); }
+    @Override protected void onResume() { super.onResume(); tick.run(); wake(); }
+    @Override protected void onPause() { super.onPause(); handler.removeCallbacks(tick); handler.removeCallbacks(hide); }
 
     @Override public boolean onKeyDown(int key, KeyEvent event) {
         PlayerService s = service();

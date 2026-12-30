@@ -208,6 +208,7 @@ function open(yes) {
   $('#phone').hidden = true;
   if (!yes && queue[index].kind === 'v') { player.pause(); document.body.className = ''; }
   if (yes && queue[index].kind === 'v') document.body.className = 'video';
+  wake();
   (yes ? $('#toggle') : $('[data-tab="' + tab + '"]')).focus();
   if (yes) draw(line);
 }
@@ -274,6 +275,22 @@ for (var w = 0; w < 64; w++) {
   wave.style.animationDelay = -(w * 5 % 13) / 10 + 's';
   $('#waves').appendChild(wave);
 }
+
+// ---------- la barra se esconde sola ----------
+// Tras 5 segundos sin tocar nada baja y solo queda a la vista el progreso.
+var idle;
+function wake() {
+  document.documentElement.className = '';
+  clearTimeout(idle);
+  idle = setTimeout(function () { if (!$('#now').hidden) document.documentElement.className = 'quiet'; }, 5000);
+}
+// escondida, la primera flecha u OK solo la trae de vuelta
+document.addEventListener('keydown', function (e) {
+  var hidden = document.documentElement.className === 'quiet';
+  wake();
+  if (hidden && (e.keyCode === 13 || e.keyCode >= 37 && e.keyCode <= 40)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+['mousemove', 'mousedown', 'touchstart'].forEach(function (n) { document.addEventListener(n, wake, true); });
 
 // ---------- control remoto ----------
 document.addEventListener('click', function (e) {
