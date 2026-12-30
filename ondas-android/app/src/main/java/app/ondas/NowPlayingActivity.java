@@ -36,6 +36,7 @@ public class NowPlayingActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView title, artist, time, words;
     private Ui.Art art;
+    private Waves waves;
     private SeekBar bar;
     private ScrollView scroll;
     private ImageButton play;
@@ -76,6 +77,10 @@ public class NowPlayingActivity extends Activity {
         title.setPadding(0, Ui.dp(this, 10), 0, 0);
         song.addView(title, new LinearLayout.LayoutParams(-1, -2));
         song.addView(artist, new LinearLayout.LayoutParams(-1, -2));
+        waves = new Waves(this);
+        // en un teléfono acostado no caben
+        if (!wide || getResources().getConfiguration().screenHeightDp >= 480)
+            song.addView(waves, new LinearLayout.LayoutParams(-1, Ui.dp(this, 40)));
         body.addView(song, wide ? new LinearLayout.LayoutParams(0, -1, 2) : new LinearLayout.LayoutParams(-1, -2));
 
         words = Ui.text(this, 20, Ui.DIM);
@@ -183,6 +188,7 @@ public class NowPlayingActivity extends Activity {
         bar.setMax(s == null ? 0 : s.duration());
         if (!dragging) bar.setProgress(pos);
         play.setImageResource(s != null && s.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);
+        waves.setPlaying(s != null && s.isPlaying());
         if (lyrics == null || !lyrics.synced) return;
         int i = lyrics.indexAt(pos);
         if (i != line) draw(i);
