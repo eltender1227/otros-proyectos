@@ -124,6 +124,7 @@ function forget() {
     queue = [];
     lyrics = null;
     $('#words').textContent = $('#title').textContent = $('#name').textContent = '';
+    showWords();
   }
   // que ninguna canción del celular quede en la cola
   var current = queue[index];
@@ -150,6 +151,17 @@ setInterval(function () {
   $('#keys').appendChild(b);
 });
 try { typed.ip = localStorage.ip || ''; } catch (e) { /* igual */ }
+
+// ---------- letra: ver u ocultar ----------
+function wantsWords() { return localStorage.words !== 'no'; }
+// El botón solo sale si la canción tiene letra; la elección se recuerda.
+function showWords() {
+  var has = $('#words').children.length > 0, on = wantsWords();
+  $('#showwords').hidden = !has;
+  $('#showwords').className = on ? 'on' : '';
+  $('#words').hidden = !has || !on;
+  line = -2;
+}
 
 // ---------- playlist ----------
 var LIST_ADD = 'M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM17 13h2v3h3v2h-3v3h-2v-3h-3v-2h3z', LIST_DONE = 'M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM13 17l2-2 2 2 4-4 2 2-6 6z';
@@ -218,18 +230,18 @@ function loadLyrics(t) {
   lyrics = null;
   line = -2;
   $('#words').textContent = '';
-  $('#words').hidden = true;
+  showWords();
   function use(raw) {
     if (queue[index] !== t) return;
     if (!raw || !raw.trim()) return;
     lyrics = Lyrics.parse(raw);
-    $('#words').hidden = false;
     $('#words').textContent = '';
     lyrics.lines.forEach(function (l) {
       var d = document.createElement('div');
       d.textContent = l.text || ' ';
       $('#words').appendChild(d);
     });
+    showWords();
     draw(Lyrics.indexAt(lyrics, player.currentTime * 1000));
   }
   function embedded() { get(t.uri, 'arraybuffer', function (b) { use(b && Lyrics.fromAudio(b)); }, function () { use(null); }); }
@@ -273,6 +285,10 @@ document.addEventListener('click', function (e) {
   else if (d === 'next') play(index + 1);
   else if (d === 'open') open(true);
   else if (d === 'fav') toggleFav();
+  else if (d === 'words') {
+    try { localStorage.words = wantsWords() ? 'no' : 'si'; } catch (e) { /* sin espacio */ }
+    showWords();
+  }
   else if (d === 'back') seek(-15);
   else if (d === 'forward') seek(15);
   else if (d === 'repeat') { repeat = !repeat; b.className = repeat ? 'on' : ''; }

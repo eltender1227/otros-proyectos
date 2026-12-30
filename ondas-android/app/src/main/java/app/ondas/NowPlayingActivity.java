@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.widget.SeekBar;
 import android.os.Bundle;
@@ -40,7 +41,7 @@ public class NowPlayingActivity extends Activity {
     private ImageButton play;
     private Track shown;
     private Lyrics lyrics;
-    private ImageButton add;
+    private ImageButton add, textButton;
     private ImageView backdrop;
     private Object blurred;
     private ImageButton again;
@@ -118,6 +119,18 @@ public class NowPlayingActivity extends Activity {
             showInList();
         });
         controls.addView(add);
+        textButton = Ui.iconButton(this, R.drawable.ic_lyrics, "Ocultar la letra", v -> {
+            prefs().edit().putBoolean("lyrics", !wantsLyrics()).apply();
+            showLyrics();
+        });
+        textButton.setVisibility(View.GONE);
+        controls.addView(textButton);
+        for (int i = 0; i < controls.getChildCount(); i++) {
+            View b = controls.getChildAt(i);
+            b.setMinimumWidth(0);
+            b.setPadding(Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10));
+            b.setLayoutParams(new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1));
+        }
         root.addView(controls);
         root.setBackgroundColor(Color.TRANSPARENT);
         FrameLayout screen = new FrameLayout(this);
@@ -198,6 +211,23 @@ public class NowPlayingActivity extends Activity {
         backdrop.setImageBitmap(Blur.soften(small, 4, 3));
     }
 
+    private SharedPreferences prefs() { return getSharedPreferences("player", MODE_PRIVATE); }
+
+    private boolean wantsLyrics() { return prefs().getBoolean("lyrics", true); }
+
+    /** El botón solo sale si la canción tiene letra; la elección se recuerda. */
+    private void showLyrics() {
+        boolean on = wantsLyrics();
+        textButton.setVisibility(lyrics == null ? View.GONE : View.VISIBLE);
+        textButton.setColorFilter(on ? Ui.ACCENT : Ui.TEXT);
+        textButton.setContentDescription(on ? "Ocultar la letra" : "Ver la letra");
+        scroll.setVisibility(lyrics != null && on ? View.VISIBLE : View.GONE);
+        if (lyrics != null && on) {
+            line = -2;
+            draw(-1);
+        }
+    }
+
     private void showInList() {
         boolean in = Playlist.has(this, shown);
         add.setImageResource(in ? R.drawable.ic_done : R.drawable.ic_add);
@@ -213,7 +243,7 @@ public class NowPlayingActivity extends Activity {
         art.show(t);
         lyrics = null;
         words.setText("");
-        scroll.setVisibility(View.GONE);
+        showLyrics();
         scroll.scrollTo(0, 0);
         new Thread(() -> {
             String raw = read(t);
@@ -221,9 +251,7 @@ public class NowPlayingActivity extends Activity {
                 if (shown != t) return;
                 if (raw == null || raw.trim().isEmpty()) return;
                 lyrics = Lyrics.parse(raw);
-                scroll.setVisibility(View.VISIBLE);
-                line = -2;
-                draw(-1);
+                showLyrics();
             });
         }).start();
     }
