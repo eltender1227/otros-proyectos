@@ -157,6 +157,7 @@ function play(i) {
   $('#bar').hidden = false;
   $('#name').textContent = $('#title').textContent = t.title;
   paint($('#art'), t);
+  $('#backdrop').style.background = $('#art').style.background;
   document.body.className = t.kind === 'v' ? 'video' : '';
   if (t.kind === 'm') loadLyrics(t);
   open(true);

@@ -1,5 +1,14 @@
 package app.ondas;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.widget.SeekBar;
@@ -30,6 +39,8 @@ public class NowPlayingActivity extends Activity {
     private Button play;
     private Track shown;
     private Lyrics lyrics;
+    private ImageView backdrop;
+    private Object blurred;
     private Button again;
     private boolean dragging;
     private int line = -2;
@@ -100,7 +111,15 @@ public class NowPlayingActivity extends Activity {
         showRepeat();
         controls.addView(again);
         root.addView(controls);
-        setContentView(root);
+        root.setBackgroundColor(Color.TRANSPARENT);
+        FrameLayout screen = new FrameLayout(this);
+        screen.setBackgroundColor(Ui.BG);
+        backdrop = new ImageView(this);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        backdrop.setAlpha(0.4f);
+        screen.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+        screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(screen);
         play.requestFocus();
     }
 
@@ -136,6 +155,7 @@ public class NowPlayingActivity extends Activity {
         PlayerService s = service();
         if (t == null) return;
         if (t != shown) load(t);
+        blurBackdrop();
         int pos = s == null ? 0 : s.position();
         time.setText(clock(pos) + " / " + clock(s == null ? 0 : s.duration()));
         bar.setMax(s == null ? 0 : s.duration());
@@ -148,6 +168,25 @@ public class NowPlayingActivity extends Activity {
 
     private static String clock(int ms) {
         return String.format("%d:%02d", ms / 60000, ms / 1000 % 60);
+    }
+
+    /** Fondo difuminado con los colores de la carátula (o del degradado si no trae). */
+    private void blurBackdrop() {
+        Drawable cover = art.image.getDrawable();
+        Object source = cover != null ? cover : art.getBackground();
+        if (source == null || source == blurred) return;
+        blurred = source;
+        Bitmap small = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(small);
+        if (cover instanceof BitmapDrawable) {
+            canvas.drawBitmap(((BitmapDrawable) cover).getBitmap(), null, new Rect(0, 0, 48, 48),
+                    new Paint(Paint.FILTER_BITMAP_FLAG));
+        } else {
+            Drawable copy = art.getBackground().getConstantState().newDrawable().mutate();
+            copy.setBounds(0, 0, 48, 48);
+            copy.draw(canvas);
+        }
+        backdrop.setImageBitmap(Blur.soften(small, 4, 3));
     }
 
     private void load(Track t) {
