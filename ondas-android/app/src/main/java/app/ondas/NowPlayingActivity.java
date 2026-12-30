@@ -113,7 +113,7 @@ public class NowPlayingActivity extends Activity {
         }).start();
     }
 
-    /** Primero un archivo .lrc junto a la canción; si no, la letra incrustada en el MP3. */
+    /** Primero un archivo .lrc junto a la canción; si no, la letra incrustada en el MP3 o M4A. */
     private String read(Track t) {
         if (t.path != null) {
             int dot = t.path.lastIndexOf('.');
@@ -130,7 +130,7 @@ public class NowPlayingActivity extends Activity {
             }
         }
         try (InputStream in = getContentResolver().openInputStream(t.uri)) {
-            return Lyrics.fromId3(in);
+            return Lyrics.fromAudio(in);
         } catch (Exception e) {
             return null;
         }

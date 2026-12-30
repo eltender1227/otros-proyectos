@@ -25,6 +25,13 @@ public class LyricsTest {
     }
 
     public static void main(String[] args) throws Exception {
+        // archivos reales pasados como argumentos: deben traer la letra con tiempos
+        for (String path : args) {
+            try (java.io.InputStream in = new java.io.FileInputStream(path)) {
+                Lyrics r = Lyrics.parse(Lyrics.fromAudio(in));
+                check(r.synced && r.lines.size() == 2 && r.lines.get(1).text.equals("Adiós"), path);
+            }
+        }
         Lyrics l = Lyrics.parse("[ar:X]\r\n[00:10.50]dos\r\n[00:01]uno\r\n[00:20.5][00:30.500]coro");
         check(l.synced && l.lines.size() == 4 && l.lines.get(0).text.equals("uno"), "ordena por tiempo");
         check(l.lines.get(1).ms == 10500 && l.lines.get(3).ms == 30500, "lee fracciones");

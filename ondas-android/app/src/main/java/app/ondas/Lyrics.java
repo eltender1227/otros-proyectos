@@ -1,7 +1,9 @@
 package app.ondas;
 
+import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
@@ -76,6 +78,54 @@ final class Lyrics {
             if (tag[pos] == 'U' && tag[pos + 1] == 'S' && tag[pos + 2] == 'L' && tag[pos + 3] == 'T' && len > 4)
                 return uslt(tag, pos + 10, len);
             pos += 10 + len;
+        }
+        return null;
+    }
+
+    /** Letra incrustada en un MP3 o un M4A, como la guarda YTLoader; o null. */
+    static String fromAudio(InputStream in) throws IOException {
+        BufferedInputStream b = new BufferedInputStream(in);
+        b.mark(16);
+        byte[] h = new byte[8];
+        new DataInputStream(b).readFully(h);
+        b.reset();
+        if (h[4] == 'f' && h[5] == 't' && h[6] == 'y' && h[7] == 'p') return fromMp4(new DataInputStream(b), Long.MAX_VALUE, 0);
+        return fromId3(b);
+    }
+
+    // La letra de un M4A está en moov > udta > meta > ilst > ©lyr > data
+    private static final String[] RUTA = {"moov", "udta", "meta", "ilst", "\u00a9lyr", "data"};
+
+    private static String fromMp4(DataInputStream d, long left, int depth) throws IOException {
+        while (left >= 8) {
+            long size;
+            byte[] type = new byte[4];
+            try {
+                size = d.readInt() & 0xffffffffL;
+                d.readFully(type);
+            } catch (EOFException e) {
+                return null;
+            }
+            long header = 8;
+            if (size == 1) { size = d.readLong(); header = 16; }
+            if (size < header) return null;
+            long body = size - header;
+            if (RUTA[depth].equals(new String(type, "ISO-8859-1"))) {
+                if (depth == RUTA.length - 1) {
+                    if (body <= 8 || body > 1_000_000) return null;
+                    byte[] data = new byte[(int) body];
+                    d.readFully(data);
+                    return new String(data, 8, data.length - 8, Charset.forName("UTF-8"));
+                }
+                if (depth == 2) { d.readInt(); body -= 4; } // meta lleva versión y banderas
+                return fromMp4(d, body, depth + 1);
+            }
+            left -= size;
+            while (body > 0) {
+                long skipped = d.skip(body);
+                if (skipped <= 0) { if (d.read() < 0) return null; skipped = 1; }
+                body -= skipped;
+            }
         }
         return null;
     }
