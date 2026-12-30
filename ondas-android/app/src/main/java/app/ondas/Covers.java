@@ -23,7 +23,8 @@ final class Covers {
         String key = t.uri.toString();
         view.setTag(key);
         Bitmap known = cache.get(key);
-        view.setImageBitmap(known);
+        // setImageBitmap(null) deja un dibujo sin imagen, y pintarlo después cierra la app
+        if (known == null) view.setImageDrawable(null); else view.setImageBitmap(known);
         if (known != null || t.video) return;
         worker.execute(() -> {
             if (!key.equals(view.getTag())) return;

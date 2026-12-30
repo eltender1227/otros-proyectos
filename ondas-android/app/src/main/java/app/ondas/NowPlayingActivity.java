@@ -54,6 +54,8 @@ public class NowPlayingActivity extends Activity {
     private ImageButton again;
     private boolean dragging;
     private int line = -2;
+    // gris más claro que el de las listas: aquí el fondo toma el color de la carátula
+    private static final int SOFT = Color.parseColor("#C9CCD6");
     private ValueAnimator fade;
 
     // tras 5 segundos sin tocar nada, los botones se van y el progreso queda abajo
@@ -78,19 +80,23 @@ public class NowPlayingActivity extends Activity {
         song.setOrientation(LinearLayout.VERTICAL);
         song.setGravity(Gravity.CENTER);
         art = new Ui.Art(this, 72);
-        int side = Ui.dp(this, wide ? 200 : 230);
+        // en un teléfono acostado hay poca altura: la carátula se achica para no apretar los botones
+        int free = getResources().getConfiguration().screenHeightDp;
+        int side = Ui.dp(this, wide ? Math.max(110, Math.min(260, free - 230)) : 230);
         song.addView(art, new LinearLayout.LayoutParams(side, side));
         title = Ui.bold(Ui.oneLine(this, 22, Ui.TEXT));
-        artist = Ui.oneLine(this, 15, Ui.DIM);
+        artist = Ui.oneLine(this, 15, SOFT);
         title.setGravity(Gravity.CENTER);
         artist.setGravity(Gravity.CENTER);
         title.setPadding(0, Ui.dp(this, 10), 0, 0);
-        song.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        song.addView(artist, new LinearLayout.LayoutParams(-1, -2));
+        artist.setPadding(0, 0, 0, Ui.dp(this, wide ? 0 : 14));
+        // del ancho de su texto: si ocuparan toda la columna, al deslizarse la carátula se quedarían atrás
+        song.addView(title, new LinearLayout.LayoutParams(-2, -2));
+        song.addView(artist, new LinearLayout.LayoutParams(-2, -2));
         waves = new Waves(this);
         body.addView(song, wide ? new LinearLayout.LayoutParams(0, -1, 2) : new LinearLayout.LayoutParams(-1, -2));
 
-        words = Ui.text(this, 20, Ui.DIM);
+        words = Ui.text(this, 20, SOFT);
         words.setGravity(Gravity.CENTER_HORIZONTAL);
         words.setLineSpacing(0, 1.3f);
         scroll = new ScrollView(this);
@@ -111,7 +117,7 @@ public class NowPlayingActivity extends Activity {
             @Override public void onStopTrackingTouch(SeekBar b) { dragging = false; }
         });
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        time = Ui.text(this, 13, Ui.DIM);
+        time = Ui.text(this, 13, SOFT);
         time.setGravity(Gravity.CENTER);
         root.addView(time, new LinearLayout.LayoutParams(-1, -2));
 
@@ -159,9 +165,10 @@ public class NowPlayingActivity extends Activity {
         screen.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         // en medio de la pantalla, detrás de la carátula y la letra
         waves.setAlpha(0.3f);
-        screen.addView(waves, new FrameLayout.LayoutParams(-1, Ui.dp(this, 260), Gravity.CENTER_VERTICAL));
+        screen.addView(waves, new FrameLayout.LayoutParams(-1, Ui.dp(this, wide ? Math.min(260, free / 2) : 260), Gravity.CENTER_VERTICAL));
         screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
         setContentView(screen);
+        Ui.edgeToEdge(this, root);
         play.requestFocus();
     }
 
@@ -376,8 +383,8 @@ public class NowPlayingActivity extends Activity {
         fade.addUpdateListener(a -> {
             if (words.getText() != text) return;
             float f = (float) a.getAnimatedValue();
-            paint(text, spans, 0, before, (int) mix.evaluate(f, Ui.ACCENT, Ui.DIM));
-            paint(text, spans, 1, current, (int) mix.evaluate(f, Ui.DIM, Ui.ACCENT));
+            paint(text, spans, 0, before, (int) mix.evaluate(f, Ui.ACCENT, SOFT));
+            paint(text, spans, 1, current, (int) mix.evaluate(f, SOFT, Ui.ACCENT));
         });
         fade.start();
         if (current >= 0) words.post(() -> {
