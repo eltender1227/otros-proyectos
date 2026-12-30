@@ -1,9 +1,10 @@
 #!/bin/bash
-# De sonara-os.img saca dos archivos: Sonara-OS-VirtualBox.7z y Sonara-OS-usb.img.xz (para Rufus). Uso: 3-empaquetar.sh CARPETA
+# Comprime sonara-os.img. Uso: 3-empaquetar.sh CARPETA usb          -> Sonara-OS-usb.img.xz (para Rufus)
+#                             3-empaquetar.sh CARPETA virtualbox   -> Sonara-OS-VirtualBox.7z (imagen hecha con VIRTUAL=1)
 # Necesita: qemu-utils, virtualbox, 7zip y xz-utils
 set -euo pipefail
 cd "$1"
-xz -T2 -6 -kc sonara-os.img > Sonara-OS-usb.img.xz &
+if [ "$2" = usb ]; then xz -T0 -6 -kc sonara-os.img > Sonara-OS-usb.img.xz; exit; fi
 
 # la máquina ya armada: se descomprime y se abre «Sonara OS.vbox»
 export VBOX_USER_HOME=$PWD/vbox; rm -rf vbox va.qcow2 Sonara-OS-VirtualBox.7z; mkdir vbox
@@ -17,6 +18,5 @@ vb storagectl "Sonara OS" --name SATA --add sata --portcount 1 --bootable on
 vb storageattach "Sonara OS" --storagectl SATA --port 0 --device 0 --type hdd --medium "$PWD/vbox/Sonara OS/Sonara OS.vdi"
 vb unregistervm "Sonara OS"
 rm -rf "vbox/Sonara OS/"{Logs,*.vbox-prev}
-(cd vbox && 7z a -bso0 -bsp0 -t7z -mx=5 -mmt=2 ../Sonara-OS-VirtualBox.7z "Sonara OS")
-wait
-ls -l Sonara-OS-VirtualBox.7z Sonara-OS-usb.img.xz
+(cd vbox && 7z a -bso0 -bsp0 -t7z -mx=5 -mmt=4 ../Sonara-OS-VirtualBox.7z "Sonara OS")
+ls -l Sonara-OS-VirtualBox.7z

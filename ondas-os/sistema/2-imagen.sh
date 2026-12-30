@@ -1,6 +1,6 @@
 #!/bin/bash
 # Convierte la base de 1-base.sh en un disco que arranca. Uso (como root): 2-imagen.sh CARPETA ELECTRON_LINUX
-# Deja CARPETA/sonara-os.img
+# Deja CARPETA/sonara-os.img. Con VIRTUAL=1 no lleva los controladores de equipos reales (para VirtualBox).
 set -euo pipefail
 aqui=$(cd "$(dirname "$0")" && pwd); cd "$1"; electron=$(realpath "$2")
 base=$PWD; root=$PWD/root; img=$PWD/sonara-os.img
@@ -71,6 +71,11 @@ menuentry "Sonara OS" {
 CFG
 sed -i "s| EXTRA|${EXTRA:+ $EXTRA}|" boot.cfg
 mkdir -p "$root/boot/grub"; cp boot.cfg "$root/boot/grub/grub.cfg"
+if [ -n "${VIRTUAL:-}" ]; then # se apartan y al final vuelven a la base
+  rm -rf aparte; mkdir aparte; mv "$root/usr/lib/firmware" aparte/
+  trap 'rm -rf "$root/usr/lib/firmware"; mv aparte/firmware "$root/usr/lib/"; rmdir aparte' EXIT
+  mkdir "$root/usr/lib/firmware"; cp -a aparte/firmware/regulatory.db* "$root/usr/lib/firmware/"
+fi
 size=$(($(du -sm "$root" | cut -f1) * 115 / 100 + 300))
 rm -f "$img" p2.img p3.img
 truncate -s 64M p2.img; mkfs.vfat -F 32 -n SONARA-EFI p2.img > /dev/null

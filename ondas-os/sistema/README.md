@@ -23,7 +23,10 @@ Luego arranca la PC desde ella. Sonara OS no instala nada ni toca el disco de la
 ```
 ./1-base.sh CARPETA                     # baja Ubuntu mínimo
 ./2-imagen.sh CARPETA ELECTRON_LINUX    # disco que arranca; ELECTRON_LINUX: Electron para linux-x64 descomprimido
-./3-empaquetar.sh CARPETA               # archivos para VirtualBox y para USB
+./3-empaquetar.sh CARPETA usb           # Sonara-OS-usb.img.xz
+
+# para VirtualBox, más liviana porque no lleva controladores de equipos reales:
+VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX && ./3-empaquetar.sh CARPETA virtualbox
 ```
 
 `app/` es lo propio del sistema sobre la app de `ondas-windows`; `archivos/` se copia tal cual al disco.
