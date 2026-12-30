@@ -44,7 +44,8 @@ const media = [
  ['Timelapse de la ciudad','Clip','v',96,285],['Receta de arepas','Tutorial','v',430,45],
  ['Película en disco','DVD','d',5400,0],
 ].map(([t,a,k,d,h])=>({t,a,k,d,h}));
-const tabs = ['Inicio','Música','Videos','DVD','USB','Recibir','Ajustes'];
+const guide = [['Canal 2','Noticias',false,'19:00'],['Canal 4','Partido de la noche',false,'20:30'],['Canal 7','Novela',false,'21:00']];
+const tabs = ['Inicio','Música','Videos','Canales','DVD','USB','Recibir','Ajustes'];
 let tab='Inicio', cur=0, pos=42, playing=false, full=false;
 const $ = s => document.querySelector(s);
 const fmt = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -57,6 +58,7 @@ const views = {
   Inicio: () => `<h2>Seguir reproduciendo</h2>${grid([media[0],media[5],media[2]])}<h2>Añadido hace poco</h2>${grid(media.slice(3,8))}`,
   'Música': () => `<h1>Música</h1>${grid(media.filter(m=>m.k==='m'))}`,
   Videos: () => `<h1>Videos</h1>${grid(media.filter(m=>m.k==='v'))}`,
+  Canales: () => `<h1>Canales</h1><p>Elige un programa para grabarlo o quitar la grabación.</p><h2>Guía (ejemplo)</h2>${guide.map((g,i)=>`<button class="row" data-rec="${i}"><span>${g[0]} · ${g[1]}</span><small>${g[2]?'⏺ Se grabará':g[3]}</small></button>`).join('')}`,
   DVD: () => `<h1>DVD</h1>${grid(media.filter(m=>m.k==='d'))}<h2>Disco</h2>${rows([['Elegir capítulo','12 capítulos'],['Audio y subtítulos','Español'],['Expulsar disco','']])}`,
   USB: () => `<h1>USB</h1>${rows([['Carpeta Música','128 canciones'],['Carpeta Videos','14 videos'],['Expulsar memoria','Seguro para sacar']])}`,
   Recibir: () => `<h1>Recibir música</h1><p>Con el celular o la PC en el mismo Wi-Fi, abre <b>http://sonara.local</b> y escribe el código <b>4821</b>.</p><h2>Recibido (ejemplo)</h2>${rows([['cancion-nueva.mp3','Guardada en Música'],['album.zip','12 canciones']])}`,
@@ -84,8 +86,9 @@ function render(focus){
 function play(i){ cur=(i+media.length)%media.length; pos=0; playing=true; }
 document.addEventListener('click', e=>{
   const b=e.target.closest('button'); if(!b) return;
-  const {tab:t,play:p,do:d}=b.dataset;
-  if(t){tab=t;full=false;render(`[data-tab="${t}"]`)}
+  const {tab:t,play:p,do:d,rec:r}=b.dataset;
+  if(r!==undefined){guide[r][2]=!guide[r][2];render(`[data-rec="${r}"]`)}
+  else if(t){tab=t;full=false;render(`[data-tab="${t}"]`)}
   else if(p!==undefined){play(+p);full=true;render('.now [data-do=toggle]')}
   else if(d){
     if(d==='toggle') playing=!playing;

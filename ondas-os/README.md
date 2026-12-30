@@ -11,6 +11,7 @@ Un sistema operativo que es un reproductor multimedia: se enciende y ya estás e
 | Inicio | Seguir donde te quedaste y lo añadido hace poco |
 | Música | Canciones de la biblioteca |
 | Videos | Videos de la biblioteca |
+| Canales | Ver la guía y grabar programas |
 | DVD | Reproducir el disco, capítulos, audio, subtítulos y expulsar |
 | USB | Lo que haya en la memoria conectada |
 | Recibir | Pasar música por Wi-Fi, sin USB |
@@ -70,6 +71,13 @@ Mini PC con Intel Atom. Hay que cuidar:
 - Desde el celular o la PC, en el mismo Wi-Fi, se abre esa dirección en el navegador y se eligen las canciones. No hay que instalar nada.
 - Solo funciona dentro de la red de casa y pide el código, para que nadie más suba archivos.
 - AirDrop como tal no se usa: es un sistema propio de Apple.
+
+## TV y grabación
+
+- Hace falta un sintonizador USB del estándar del país (ATSC, ISDB-T o DVB-T2), compatible con Linux, y una antena.
+- `Tvheadend` sintoniza, trae la guía y graba, al momento o programado.
+- Las grabaciones van a un disco USB con su propia alimentación; una hora en alta definición puede ocupar varios gigas.
+- Solo canales abiertos o sin cifrar.
 
 ## Por decidir
 
