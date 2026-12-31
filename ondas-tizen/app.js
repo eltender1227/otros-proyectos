@@ -7,6 +7,7 @@ var player = $('#player');
 // ---------- archivos (memoria USB y carpetas de la tele) ----------
 function scan() {
   all = [];
+  Artists.forget();
   if (tab !== 'c') show('Buscando…');
   if (!window.tizen) return show('Abre esta app en una tele Samsung.');
   tizen.filesystem.listStorages(function (storages) {
@@ -40,7 +41,62 @@ function scan() {
 function finish() {
   all.sort(byLetter);
   if (tab !== 'c') show(); // lo del celular no cambia
+  // los demás se leen de fondo, para que el buscador también encuentre por artista
+  all.forEach(function (t) { sign(t); });
 }
+// ---------- artista ----------
+function under(t) { return t.artist || (t.artist === '' && t.kind === 'm' ? 'Artista desconocido' : (t.kind === 'v' ? 'Video' : 'Música')); }
+// Lo escribe donde se vea la canción en cuanto se termina de leer
+function sign(t, urgent) {
+  if (t.artist !== undefined || t.kind !== 'm') return;
+  Artists.get(t, function (name) {
+    t.artist = name;
+    if (t.label) t.label.textContent = under(t);
+    if (!name) return;
+    if (queue[index] && queue[index].uri === t.uri) { queue[index].artist = name; showArtist(); }
+  }, urgent);
+}
+function showArtist() {
+  var t = queue[index];
+  $('#artist').textContent = $('#by').textContent = t && t.artist || '';
+  slideNow();
+}
+
+// ---------- nombres largos: se deslizan para poder leerlos enteros ----------
+// En la lista, solo el de la canción elegida o la que tiene el mouse encima
+function slide(el) {
+  if (!el || !el.animate || el.firstElementChild || !el.clientWidth || el.scrollWidth <= el.clientWidth + 1) return;
+  var text = el.textContent, box = document.createElement('span'), twin = document.createElement('span');
+  box.className = 'slide';
+  box.textContent = text;
+  twin.textContent = text;
+  twin.setAttribute('aria-hidden', 'true');
+  box.appendChild(twin);
+  el.textContent = '';
+  el.appendChild(box);
+  // da la vuelta completa y vuelve a empezar sin salto; por pasos, para no cargar a los equipos sin tarjeta gráfica
+  var far = twin.offsetLeft - box.offsetLeft, still = 1600, time = far * 14 + still;
+  box.animate([
+    { transform: 'translateX(0)', offset: 0 },
+    { transform: 'translateX(0)', offset: still / time, easing: 'steps(' + Math.round(far / 2) + ')' },
+    { transform: 'translateX(' + -far + 'px)', offset: 1 }
+  ], { duration: time, iterations: Infinity });
+}
+function still(el) { if (el && el.firstElementChild) el.textContent = el.firstElementChild.firstChild.data; }
+function slideNow() { ['#title', '#artist', '#name', '#by'].forEach(function (s) { still($(s)); slide($(s)); }); }
+var sliding = null;
+function slideCard(card) {
+  if (sliding === card) return;
+  if (sliding) [].forEach.call(sliding.querySelectorAll('b, small'), still);
+  sliding = card;
+  if (card) [].forEach.call(card.querySelectorAll('b, small'), slide);
+}
+function cardOf(el) {
+  while (el && el !== document && el.className !== 'card') el = el.parentNode;
+  return el && el !== document ? el : null;
+}
+document.addEventListener('focusin', function (e) { slideCard(cardOf(e.target)); });
+document.addEventListener('mouseover', function (e) { var c = cardOf(e.target); if (c) slideCard(c); });
 
 // ---------- biblioteca ----------
 var ABC = '#ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
@@ -89,6 +145,7 @@ var seen = window.IntersectionObserver && new IntersectionObserver(function (ent
     if (!e.isIntersecting) return;
     seen.unobserve(e.target);
     dress(e.target, e.target.track);
+    sign(e.target.track, true);
   });
 });
 function paint(el, t) {
@@ -128,7 +185,8 @@ function show(message) {
     paint(b.children[0], t);
     b.children[0].track = t;
     b.children[1].textContent = t.title;
-    b.children[2].textContent = t.artist || (t.kind === 'v' ? 'Video' : 'Música');
+    b.children[2].textContent = under(t);
+    t.label = b.children[2];
     box.appendChild(b);
     if (t.remote && window.extractButton) extractButton(b, t);
     if (seen) seen.observe(b.children[0]); else dress(b.children[0], t);
@@ -221,7 +279,7 @@ function connect() {
   get(base + 'list.json', 'text', function (body) {
     remoteList = base + 'list.json';
     remote = JSON.parse(body).map(function (s, i) {
-      return { kind: 'm', remote: true, title: s.title, artist: s.artist, name: s.file, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
+      return { kind: 'm', remote: true, title: s.title, artist: Artists.clean(s.artist), name: s.file, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
     }).sort(byLetter);
     try { localStorage.ip = typed.ip; } catch (e) { /* sin almacenamiento: se escribe otra vez */ }
     misses = 0;
@@ -241,7 +299,7 @@ function forget(why) {
     index = -1;
     queue = [];
     lyrics = null;
-    $('#words').textContent = $('#title').textContent = $('#name').textContent = '';
+    $('#words').textContent = $('#title').textContent = $('#name').textContent = $('#artist').textContent = $('#by').textContent = '';
     showWords();
   }
   // que ninguna canción del celular quede en la cola
@@ -398,6 +456,8 @@ function play(i) {
   start();
   $('#bar').hidden = false;
   $('#name').textContent = $('#title').textContent = t.title;
+  $('#artist').textContent = $('#by').textContent = t.artist || '';
+  sign(t, true);
   $('#waves').style.color = 'hsl(' + paint($('#art'), t) + ',65%,55%)';
   markFav();
   $('#backdrop').style.background = $('#art').style.background;
@@ -424,6 +484,7 @@ function open(yes) {
   wake();
   if (yes) $('#toggle').focus(); else focusTab();
   if (yes) draw(line);
+  slideNow(); // ya se ve: se puede medir
 }
 function start() {
   Eq.apply(player);

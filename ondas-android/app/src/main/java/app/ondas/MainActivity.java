@@ -159,8 +159,8 @@ public class MainActivity extends Activity {
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        nowTitle = Ui.bold(Ui.oneLine(this, 15, Ui.TEXT));
-        nowArtist = Ui.oneLine(this, 13, Ui.DIM);
+        nowTitle = Ui.bold(new Ui.Sliding(this, 15, Ui.TEXT, -1));
+        nowArtist = new Ui.Sliding(this, 13, Ui.DIM, -1);
         names.addView(nowTitle);
         names.addView(nowArtist);
         song.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
@@ -209,6 +209,7 @@ public class MainActivity extends Activity {
         nowArt.show(t);
         nowTitle.setText(t.title);
         nowArtist.setText(t.artist);
+        nowArtist.setVisibility(t.artist.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void show(boolean wantVideos) {
@@ -363,7 +364,7 @@ public class MainActivity extends Activity {
                 Track t = items.get(position);
                 ((Ui.Art) card.getChildAt(0)).show(t);
                 ((TextView) card.getChildAt(1)).setText(t.title);
-                ((TextView) card.getChildAt(2)).setText(t.video ? "Video" : t.artist);
+                ((TextView) card.getChildAt(2)).setText(t.video ? "Video" : t.artist.isEmpty() ? "Artista desconocido" : t.artist);
                 card.setOnClickListener(v -> open(position));
                 card.setOnLongClickListener(v -> favorite(t));
             }
@@ -379,8 +380,15 @@ public class MainActivity extends Activity {
             card.setFocusable(true);
             card.setBackground(Ui.focusable(a, Color.TRANSPARENT));
             card.addView(new Ui.Art(a, 40), new LinearLayout.LayoutParams(-1, -2));
-            card.addView(Ui.bold(Ui.oneLine(a, 15, Ui.TEXT)));
-            card.addView(Ui.oneLine(a, 13, Ui.DIM));
+            // en la tele se desliza solo la elegida; en el celular, donde no hay elegida, unas pocas vueltas
+            Ui.Sliding title = new Ui.Sliding(a, 15, Ui.TEXT, Ui.tv(a) ? -1 : 3), artist = new Ui.Sliding(a, 13, Ui.DIM, Ui.tv(a) ? -1 : 3);
+            card.addView(Ui.bold(title));
+            card.addView(artist);
+            if (Ui.tv(a)) {
+                title.slide(false);
+                artist.slide(false);
+                card.setOnFocusChangeListener((v, yes) -> { title.slide(yes); artist.slide(yes); });
+            }
             return card;
         }
     }

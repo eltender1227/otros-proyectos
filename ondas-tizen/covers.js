@@ -188,6 +188,6 @@ var Covers = (function () {
     try { picture(j.t, function (bytes) { shrink(bytes, finish); }); } catch (e) { finish(null); }
   }
 
-  return { get: get, find: find };
+  return { get: get, find: find, reader: reader };
 })();
 if (typeof module !== 'undefined') module.exports = Covers;

@@ -66,7 +66,7 @@ public class ShareService extends Service implements ShareServer.Source {
                 "is_music != 0", null, "title COLLATE NOCASE")) {
             while (c != null && c.moveToNext()) {
                 if (!chosen.contains(Folders.of(c.getString(3)))) continue;
-                songs.add(new ShareServer.Song(c.getString(1), c.getString(2), new File(String.valueOf(c.getString(3))).getName()));
+                songs.add(new ShareServer.Song(c.getString(1), Track.artist(c.getString(2)), new File(String.valueOf(c.getString(3))).getName()));
                 uris.add(ContentUris.withAppendedId(base, c.getLong(0)));
                 paths.add(c.getString(3));
             }

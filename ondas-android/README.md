@@ -3,6 +3,7 @@
 Versión de prueba (0.6). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
+- Debajo de cada canción va su artista, y los nombres que no caben se deslizan.
 - La **lupa** busca canciones y videos por título o artista, sin importar acentos ni mayúsculas.
 - Música y videos van agrupados por letra, con una barra A-Z a la derecha para saltar.
 - **Ecualizador** de cinco bandas con siete ajustes listos y **sonido 3D** (el de Android; no es Dolby Atmos), para música y videos (en Configuración y en "Ahora suena").

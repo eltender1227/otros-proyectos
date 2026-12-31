@@ -22,7 +22,9 @@ main p { color: #8d93a3; padding: 30px 0; }
 body.video #now { visibility: hidden; }
 .song { width: 700px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .song .art { width: 440px; height: 440px; font-size: 150px; box-shadow: 0 0 90px 10px rgba(0,0,0,.55); }
+.song h1, .song p { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .song h1 { font-size: 44px; margin-top: 24px; }
+.song p { color: #a5abba; font-size: 32px; margin-top: 6px; }
 #words { flex: 1; overflow: hidden; position: relative; text-align: center; color: #8d93a3; font-size: 42px; line-height: 1.6; }
 #words .on { color: #ffb547; }
 #player { display: none; position: fixed; left: 0; top: 0; width: 1920px; height: 920px; background: #000; }
@@ -31,7 +33,12 @@ footer { position: fixed; left: 0; bottom: 0; width: 1920px; height: 160px; back
 .progress { position: absolute; left: 0; top: 0; width: 100%; height: 20px; background: #2a2f3b; padding: 0; margin: 0; border-width: 4px; border-radius: 0; }
 #repeat.on, #fav.on, #showwords.on { color: #ffb547; background: #2a2f3b; }
 .progress i { display: block; height: 100%; width: 0; background: #ffb547; }
-#name { flex: 1; text-align: left; margin-left: -28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tune { flex: 1; min-width: 0; text-align: left; margin-left: -28px; }
+#tune b, #tune small { display: block; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tune small { color: #a5abba; font-size: 23px; }
+/* nombre largo que se desliza: el texto va dos veces para que dé la vuelta sin salto */
+.slide { display: inline-block; }
+.slide span { margin-left: 90px; }
 #time { color: #8d93a3; margin: 0 30px; }
 #phone { height: 790px; padding: 0 60px; text-align: center; }
 #phone p { color: #8d93a3; margin: 24px 0; }
@@ -54,7 +61,7 @@ html.quiet #waves { top: 280px; }
 #words div.on { transform: scale(1); }
 .song { flex-shrink: 0; }
 .song.enter .art { animation: cover .5s ease; }
-.song.enter h1 { animation: appear .5s ease; }
+.song.enter h1, .song.enter p { animation: appear .5s ease; }
 @keyframes cover { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 #settings { height: 790px; padding: 60px; text-align: center; }

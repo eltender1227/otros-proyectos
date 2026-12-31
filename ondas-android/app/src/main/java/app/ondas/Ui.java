@@ -87,6 +87,22 @@ final class Ui {
         return t;
     }
 
+    /** Una línea que, si no cabe, se desliza para poder leerla entera. */
+    static final class Sliding extends TextView {
+        Sliding(Context c, int sp, int color, int times) {
+            super(c);
+            setTextSize(sp);
+            setTextColor(color);
+            setSingleLine();
+            setEllipsize(TextUtils.TruncateAt.MARQUEE);
+            setMarqueeRepeatLimit(times);
+            slide(true);
+        }
+        void slide(boolean yes) { super.setSelected(yes); }
+        /** Las listas marcan filas enteras: aquí solo decide slide(). */
+        @Override public void setSelected(boolean yes) { }
+    }
+
     static TextView bold(TextView t) {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;

@@ -1,6 +1,6 @@
 # Sonara OS
 
-Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.5, para PC de 64 bits (BIOS o UEFI, también con
+Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.6, para PC de 64 bits (BIOS o UEFI, también con
 arranque seguro). **La versión para Raspberry Pi todavía no existe.**
 
 - El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
@@ -10,6 +10,7 @@ arranque seguro). **La versión para Raspberry Pi todavía no existe.**
   no trae el propio de NVIDIA (usa nouveau) ni el `wl` de Broadcom.
 - La primera vez pide el Wi-Fi y su clave; después recuerda la red.
 - Muestra títulos y letras en cualquier idioma (chino, japonés, coreano, árabe, tailandés, hindi…) con Noto Sans.
+- Cada canción muestra su artista; los nombres que no caben se deslizan.
 - **Apps** junta los programas: YouTube, YTLoader y la terminal. YTLoader solo abre si hay mouse y teclado conectados.
 - **YouTube** en su versión para teles, con flechas y OK. Se entra con la cuenta desde el celular. Mantener **Esc** (o la tecla
   Inicio) vuelve a Sonara. No es una app oficial: YouTube podría dejar de abrirla.

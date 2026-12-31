@@ -89,8 +89,8 @@ public class NowPlayingActivity extends Activity {
         int free = getResources().getConfiguration().screenHeightDp;
         int side = Ui.dp(this, wide ? Math.max(110, Math.min(260, free - 230)) : 230);
         song.addView(art, new LinearLayout.LayoutParams(side, side));
-        title = Ui.bold(Ui.oneLine(this, 22, Ui.TEXT));
-        artist = Ui.oneLine(this, 15, SOFT);
+        title = Ui.bold(new Ui.Sliding(this, 22, Ui.TEXT, -1));
+        artist = new Ui.Sliding(this, 15, SOFT, -1);
         title.setGravity(Gravity.CENTER);
         artist.setGravity(Gravity.CENTER);
         title.setPadding(0, Ui.dp(this, 10), 0, 0);

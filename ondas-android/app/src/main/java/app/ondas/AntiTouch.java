@@ -44,10 +44,10 @@ final class AntiTouch extends FrameLayout {
         clock.setTextSize(64);
         clock.setTextColor(Ui.TEXT);
         box.addView(clock, new LinearLayout.LayoutParams(-2, -2));
-        title = Ui.bold(Ui.oneLine(a, 20, Ui.TEXT));
+        title = Ui.bold(new Ui.Sliding(a, 20, Ui.TEXT, 3));
         title.setPadding(0, Ui.dp(a, 12), 0, 0);
         box.addView(title, new LinearLayout.LayoutParams(-2, -2));
-        artist = Ui.oneLine(a, 15, Ui.DIM);
+        artist = new Ui.Sliding(a, 15, Ui.DIM, 3);
         box.addView(artist, new LinearLayout.LayoutParams(-2, -2));
         TextView name = Ui.bold(Ui.text(a, 15, Ui.ACCENT));
         name.setText("ANTI-TOUCH activado");
