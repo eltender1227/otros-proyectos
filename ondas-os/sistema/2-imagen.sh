@@ -85,13 +85,15 @@ umount "$root"/{sys,proc,dev}
 trap - EXIT
 if [ -n "${VIRTUAL:-}" ]; then
   rm -rf virtual; cp -al root virtual; root=$PWD/virtual
-  find "$root/usr/lib/firmware" -mindepth 1 -maxdepth 1 ! -name 'regulatory.db*' -exec rm -rf {} +
+  # el Bluetooth sí se queda: VirtualBox le puede prestar el de la PC por USB
+  find "$root/usr/lib/firmware" \( -type f -o -type l \) ! -name 'regulatory.db*' ! -path '*/rtl_bt/*' ! -path '*/ar3k/*' ! -path '*/intel/ibt*' ! -name 'BCM*.hcd*' ! -name 'BT_RAM_CODE*' -delete
+  find -L "$root/usr/lib/firmware" -type l -delete; find "$root/usr/lib/firmware" -mindepth 1 -type d -empty -delete
   for k in "$root"/usr/lib/modules/*/; do
     ( cd "$k/kernel"; find drivers/net/wireless -mindepth 1 -maxdepth 1 ! -name virtual ! -name Kconfig -exec rm -rf {} +
       find drivers/net/ethernet -mindepth 1 -maxdepth 1 ! -name intel ! -name amd ! -name realtek -exec rm -rf {} +
-      rm -rf drivers/{media,bluetooth,hwmon,mtd,platform,infiniband,nfc,mfd,power,video/fbdev,net/{usb,wwan,can,dsa,phy,fddi,arcnet,hamradio}} \
+      rm -rf drivers/{media,hwmon,mtd,platform,infiniband,nfc,mfd,power,video/fbdev,net/{usb,wwan,can,dsa,phy,fddi,arcnet,hamradio}} \
         drivers/gpu/drm/{amd,i915,xe,nouveau,radeon} drivers/net/ethernet/intel/{ice,i40e,iavf,ixgbe,ixgbevf,fm10k,idpf,libeth,igc} \
-        sound/{soc,firewire,isa,pcmcia,xen} net/{netfilter/ipvs,bluetooth,nfc,can,x25,rose,netrom,ax25,mpls,smc,9p,mac802154,ieee802154,sunrpc,rxrpc} \
+        sound/{soc,firewire,isa,pcmcia,xen} net/{netfilter/ipvs,nfc,can,x25,rose,netrom,ax25,mpls,smc,9p,mac802154,ieee802154,sunrpc,rxrpc} \
         fs/{nfs,nfsd,smb,cifs,lockd,ntfs,hfs,hfsplus,ufs,minix,affs,befs,bfs,efs,erofs,romfs,hpfs,omfs,qnx4,qnx6,sysv,adfs,freevxfs,jffs2,9p,netfs} )
     cp --remove-destination "$k"/modules.dep "$k"/modules.dep.copia; rm "$k"/modules.{dep,dep.bin,alias,alias.bin,symbols,symbols.bin,softdep,devname}; mv "$k"/modules.dep.copia "$k"/modules.dep
     dentro depmod "$(basename "$k")"

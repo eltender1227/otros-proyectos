@@ -74,3 +74,10 @@ body[data-setup] > #setup.panico { background: #0a2ad6; color: #fff; font-family
 header { padding: 0 30px; }
 header button { padding: 12px 11px; font-size: 25px; white-space: nowrap; }
 .logo { margin-right: 20px; white-space: nowrap; }
+/* zona segura: marcas en las esquinas de lo que dibuja Sonara */
+#esquinas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 60; pointer-events: none; }
+#esquinas i { position: absolute; width: 90px; height: 90px; border: 0 solid #ffb547; }
+#esquinas i:nth-child(1) { left: 0; top: 0; border-width: 10px 0 0 10px; }
+#esquinas i:nth-child(2) { right: 0; top: 0; border-width: 10px 10px 0 0; }
+#esquinas i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 10px 10px; }
+#esquinas i:nth-child(4) { right: 0; bottom: 0; border-width: 0 10px 10px 0; }

@@ -6,6 +6,7 @@ const { fileURLToPath, pathToFileURL } = require('url');
 const { prepare } = require('./camrec.js');
 const youtube = require('./youtube.js');
 const { missing } = require('./mandos.js');
+const bluetooth = require('./bluetooth.js'), screen = require('./pantalla.js');
 
 const LIVE = '/run/sonara-iso'; // existe si se arrancó desde el ISO, sin instalar
 const live = fs.existsSync(LIVE + '/base');
@@ -95,6 +96,21 @@ ipcMain.handle('os-ytl', e => {
   ytl.on('error', over);
   ytl.on('exit', over);
   return '';
+});
+
+// ---------- Bluetooth, pantalla y controles de juego ----------
+ipcMain.handle('os-bt', () => bluetooth.list());
+ipcMain.handle('os-bt-connect', (e, id) => bluetooth.connect(String(id), code => { if (!e.sender.isDestroyed()) e.sender.send('os-bt-code', code); }));
+ipcMain.handle('os-bt-disconnect', (e, id) => bluetooth.disconnect(String(id)));
+ipcMain.handle('os-bt-forget', (e, id) => bluetooth.forget(String(id)));
+ipcMain.handle('os-screen', () => screen.state());
+ipcMain.handle('os-screen-set', (e, size) => { try { return screen.set(String(size)); } catch (err) { screen.revert(); return 0; } });
+ipcMain.handle('os-screen-keep', (e, yes) => yes ? screen.keep() : screen.revert());
+const PAD = ['Enter', 'Escape', 'Up', 'Down', 'Left', 'Right', 'MediaPreviousTrack', 'MediaNextTrack', 'MediaPlayPause'];
+ipcMain.on('os-pad', (e, key, type, again) => {
+  if (!PAD.includes(key) || (type !== 'keyDown' && type !== 'keyUp')) return;
+  e.sender.sendInputEvent({ type, keyCode: key, modifiers: again ? ['isAutoRepeat'] : [] });
+  if (key === 'Enter' && type === 'keyDown') e.sender.sendInputEvent({ type: 'char', keyCode: key }); // es lo que aprieta el botón
 });
 
 // ---------- YouTube ----------
@@ -195,6 +211,7 @@ module.exports = {
   folders: ['/media'],
   allowed: () => false, // main.js pone aquí qué archivos están en la lista
   start(win) {
+    screen.restore();
     watchHeat(win);
     // se muestra ya dibujada: pedir pantalla completa antes la enseña en blanco
     win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });

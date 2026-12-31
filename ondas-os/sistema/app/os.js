@@ -286,6 +286,8 @@ var playCamrec; // la llama app.js al poner un video
   var trail = [], before = null;
   var P = {
     red: 'M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM1.5 9.3l1.8 2a13 13 0 0 1 17.4 0l1.8-2a15.7 15.7 0 0 0-21 0zM6 14.200l1.8 2a6.3 6.3 0 0 1 8.4 0l1.8-2a9 9 0 0 0-12 0z',
+    bt: 'M11 2l6.500 5.500L13.300 12l4.200 4.500L11 22v-7.200l-3.900 3.300-1.400-1.500L10.700 12 5.700 7.400l1.400-1.500L11 9.200zM13 6.300v3.200l1.800-1.800zM13 14.500v3.200l1.800-1.500z',
+    pantalla: 'M2 4h20v13H2zM4 6v9h16V6zM7 19h10v2H7z',
     sonido: 'M3 9v6h4l5 5V4L7 9zM15 8v8a4.5 4.5 0 0 0 0-8zM15 3.500v2.100a7 7 0 0 1 0 12.800v2.100a9 9 0 0 0 0-17z',
     letra: 'M4 5h16v2.500H4zM4 10.700h10v2.500H4zM4 16.500h13V19H4z',
     disco: 'M4 4h16v7H4zM4 13h16v7H4zM7 6.500v2h2v-2zM7 15.500v2h2v-2z',
@@ -348,12 +350,15 @@ var playCamrec; // la llama app.js al poner un video
     trail = [];
     enter('Configuración', function () {
       var net = row('Red e Internet', 'Buscando…', function () { enter('Red e Internet', netPage); }, 'red');
+      row('Bluetooth', 'Controles, audífonos, teclados', function () { enter('Bluetooth', btPage); }, 'bt');
+      var size = row('Pantalla', '', function () { enter('Pantalla', screenPage); }, 'pantalla');
       row('Sonido', 'Volumen ' + level(), function () { enter('Sonido', soundPage); }, 'sonido');
       row('Letra', offsetText(), function () { enter('Letra', wordsPage); }, 'letra');
       var disk = row('Almacenamiento', '', function () { enter('Almacenamiento', diskPage); }, 'disco');
       var info = row('Información', '', function () { enter('Información', infoPage); }, 'info');
       row('Apagar y reiniciar', '', function () { enter('Apagar y reiniciar', powerPage); }, 'apagar');
       netText().then(function (s) { net.say(s); });
+      sonaraOS.screen().then(function (s) { size.say(s.now ? s.now.replace('x', ' × ') : ''); });
       sonaraOS.info().then(function (i) { disk.say(gb(i.free) + ' libres'); info.say('Versión ' + i.version); });
     });
   }
@@ -371,6 +376,111 @@ var playCamrec; // la llama app.js al poner un video
       state.say(r[0] + (on ? ' · ' + on.name : '') + (r[1].ip ? ' · ' + r[1].ip : ''));
       if (on) look.say('Ahora: ' + on.name);
     });
+  }
+  // ---------- Bluetooth ----------
+  function btPage() {
+    var state = row('Buscando…', 'Pon el aparato en modo emparejar'), box = side.lastChild, drawn = '';
+    function look() {
+      if (!still(state)) return;
+      sonaraOS.bt().then(function (r) {
+        if (!still(state)) return;
+        if (!r.ready) {
+          state.querySelector('b').textContent = 'Sin Bluetooth';
+          state.say('Este equipo no tiene, o Sonara no lo reconoce');
+        } else {
+          var text = JSON.stringify(r.devices.map(function (d) { return [d.id, d.name, d.paired, d.on]; }));
+          if (text !== drawn) paint(r.devices);
+          drawn = text;
+        }
+        setTimeout(look, 3000);
+      });
+    }
+    function paint(devices) {
+      var at = document.activeElement.device; // que no se mueva la selección mientras aparecen más
+      [].slice.call(box.querySelectorAll('.fila')).slice(1).forEach(function (b) { b.remove(); });
+      devices.forEach(function (d) {
+        var b = row(d.name, d.kind + (d.on ? ' · conectado' : d.paired ? ' · emparejado' : ''), function () {
+          if (d.paired) enter(d.name, function () { btDevice(d); }); else btConnect(d);
+        });
+        b.device = d.id;
+        if (at === d.id) b.focus();
+      });
+      if (at && !document.activeElement.device) state.focus();
+    }
+    look();
+  }
+  function btDevice(d) {
+    if (d.on) row('Desconectar', '', function () { sonaraOS.btDisconnect(d.id).then(back); });
+    else row('Conectar', '', function () { back(); btConnect(d); });
+    row('Olvidar', 'Habrá que emparejarlo otra vez', function () { sonaraOS.btForget(d.id).then(back); });
+  }
+  var pairing = null;
+  function btConnect(d) {
+    if (pairing) return;
+    pairing = d;
+    enter('Conectando…', function () {
+      var b = row(d.name, 'Espera un momento');
+      if (!d.waiting) {
+        d.waiting = true;
+        sonaraOS.btConnect(d.id).then(function (r) {
+          pairing = null;
+          d.waiting = false;
+          notice(!r ? d.name + ' conectado.' : r === 'emparejar' ? 'No se pudo emparejar. Ponlo en modo emparejar y acércalo.' : 'No se pudo conectar. Enciéndelo e inténtalo otra vez.');
+          if (still(b)) back();
+        });
+      }
+    });
+  }
+  sonaraOS.onBtCode(function (code) { notice('Escribe ' + code + ' en el teclado y presiona Enter.', 30000); });
+
+  // ---------- pantalla ----------
+  function screenPage() {
+    var size = row('Resolución', '…', function () { enter('Resolución', sizePage); });
+    sonaraOS.screen().then(function (s) { size.say(s.now ? s.now.replace('x', ' × ') + (s.chosen ? '' : ' · automática') : 'No se puede cambiar aquí'); });
+    row('Zona segura', margin() ? 'Margen de ' + margin() + ' %' : 'Sin margen', function () { enter('Zona segura', safePage); });
+  }
+  function sizePage() {
+    var auto = row('Automática', '…', function () { change(''); });
+    sonaraOS.screen().then(function (s) {
+      if (!still(auto)) return;
+      auto.say((s.best ? 'Recomendada: ' + s.best.replace('x', ' × ') : 'La que pida la pantalla') + (s.chosen ? '' : ' · en uso'));
+      s.modes.forEach(function (m) { row(m.replace('x', ' × '), s.chosen === m ? 'En uso' : '', function () { change(m); }); });
+    });
+    function change(m) {
+      sonaraOS.screenSet(m).then(function (left) {
+        if (!left) { notice('No se pudo cambiar la resolución.'); return; }
+        enter('¿Se ve bien?', function () {
+          function no() { clearInterval(count); sonaraOS.screenKeep(false); back(); }
+          var undo = row('Volver a la anterior', 'Sola en ' + left + ' segundos', no);
+          row('Conservar', '', function () {
+            clearInterval(count);
+            sonaraOS.screenKeep(true).then(function (ok) { if (!ok) notice('Se acabó el tiempo y volvió la anterior.'); back(); });
+          });
+          var count = setInterval(function () {
+            left--;
+            if (!still(undo)) { clearInterval(count); sonaraOS.screenKeep(false); return; } // salió con Atrás
+            if (left <= 0) { no(); return; }
+            undo.say('Sola en ' + left + (left === 1 ? ' segundo' : ' segundos'));
+          }, 1000);
+        });
+      });
+    }
+  }
+  function margin() { return Number(localStorage.margen) || 0; }
+  function safePage() {
+    var marks = document.querySelector('#esquinas') || body.appendChild(el('div'));
+    marks.id = 'esquinas';
+    marks.innerHTML = '<i></i><i></i><i></i><i></i>';
+    function say() { b.say((margin() ? margin() + ' %' : 'Sin margen') + ' · cambia con ← →'); }
+    var b = row('Margen', '', null, '', function (by) {
+      try { localStorage.margen = Math.max(0, Math.min(10, margin() + by)); } catch (e) { /* sin espacio */ }
+      dispatchEvent(new Event('resize'));
+      say();
+    });
+    row('Listo', '', back);
+    say();
+    side.appendChild(el('p', 'Si tu tele corta los bordes, sube el margen con → hasta ver completas las cuatro esquinas amarillas. En YouTube no cambia.', 'nota'));
+    var gone = setInterval(function () { if (!still(b)) { clearInterval(gone); marks.remove(); } }, 100);
   }
   function soundPage() {
     row('Ecualizador', Eq.on() ? 'Encendido' : 'Apagado', function () { shut(); equalizer(true); });
@@ -480,11 +590,11 @@ var playCamrec; // la llama app.js al poner un video
   // ---------- YouTube ----------
   function youtube() { player.pause(); sonaraOS.youtube(); }
   sonaraOS.onYoutube(function (problem) { if (problem) notice(problem); });
-  function notice(text) {
+  function notice(text, ms) {
     var box = document.querySelector('#aviso');
     box.textContent = text;
     box.className = 'on';
-    setTimeout(function () { if (box.textContent === text) box.className = ''; }, 6000);
+    setTimeout(function () { if (box.textContent === text) box.className = ''; }, ms || 6000);
   }
 
   // ---------- apartado Apps ----------
@@ -555,6 +665,11 @@ var playCamrec; // la llama app.js al poner un video
     if (step || e.target.id === 'query') return;
     if (e.key === 'AudioVolumeUp' || e.key === '+') volume(1);
     if (e.key === 'AudioVolumeDown' || e.key === '-') volume(-1);
+  });
+
+  // botones del control de juego (mando.js)
+  [['PreviousTrack', function () { play(index - 1); }], ['NextTrack', function () { play(index + 1); }], ['PlayPause', toggle]].forEach(function (k) {
+    window.addEventListener('mando-Media' + k[0], function () { if (index >= 0 && !step && !heat) k[1](); });
   });
 
   sonaraOS.onUsb(function () { scan(); });

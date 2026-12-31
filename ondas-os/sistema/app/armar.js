@@ -15,9 +15,11 @@ function change(file, pairs) {
 fs.mkdirSync(out, { recursive: true });
 for (const f of ['main.js', 'extract.js', 'package.json']) fs.copyFileSync(path.join(pc, f), path.join(out, f));
 fs.cpSync(path.join(pc, 'ui'), path.join(out, 'ui'), { recursive: true });
-for (const f of ['sistema.js', 'camrec.js', 'youtube.js', 'mandos.js', 'preload-youtube.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
-fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')), version: '0.3.3' }, null, 2));
-fs.writeFileSync(path.join(out, 'preload.js'), fs.readFileSync(path.join(pc, 'preload.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'preload-os.js'), 'utf8'));
+for (const f of ['sistema.js', 'camrec.js', 'youtube.js', 'mandos.js', 'bluetooth.js', 'pantalla.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
+fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')), version: '0.4.0' }, null, 2));
+const pad = fs.readFileSync(path.join(__dirname, 'mando.js'), 'utf8');
+fs.writeFileSync(path.join(out, 'preload.js'), fs.readFileSync(path.join(pc, 'preload.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'preload-os.js'), 'utf8') + pad);
+fs.writeFileSync(path.join(out, 'preload-youtube.js'), fs.readFileSync(path.join(__dirname, 'preload-youtube.js'), 'utf8') + pad);
 for (const f of ['os.js', 'os.css']) fs.copyFileSync(path.join(__dirname, f), path.join(out, 'ui', f));
 
 change(path.join(out, 'ui', 'index.html'), [
@@ -33,6 +35,10 @@ change(path.join(out, 'ui', 'app.js'), [
   ['VIDEO = /\\.(mp4|', 'VIDEO = /\\.(camrec|mp4|'],
   ["(t.kind === 'v' ? 'Video' : 'Música')", "(/\\.camrec$/i.test(t.uri) ? 'Grabación de Camtasia' : t.kind === 'v' ? 'Video' : 'Música')"],
   ['  player.src = t.uri;\n  start();', '  if (!playCamrec(t)) { player.src = t.uri; start(); }']
+]);
+// zona segura: margen alrededor para teles que recortan los bordes
+change(path.join(out, 'ui', 'pc.js'), [
+  ['Math.min(innerWidth / 1920, innerHeight / 1080)', 'Math.min(innerWidth / 1920, innerHeight / 1080) * (1 - (Number(localStorage.margen) || 0) / 50)']
 ]);
 change(path.join(out, 'main.js'), [
   ['mov|avi|lrc)', 'mov|avi|camrec|lrc)'],
