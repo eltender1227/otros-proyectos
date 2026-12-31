@@ -67,6 +67,6 @@ body[data-setup] > #setup.panico { background: #0a2ad6; color: #fff; font-family
 #calor header, #calor footer { display: block; position: absolute; left: 0; width: 1920px; height: 70px; margin: 0; padding: 0 60px; background: #a8a8a8; color: #000; font-size: 32px; line-height: 70px; }
 #calor header { top: 0; }
 #calor footer { bottom: 0; }
-#calor h1 { width: 1400px; margin: 210px auto 60px; padding: 18px 0; background: #a80000; color: #fff; font: bold 72px 'DejaVu Sans Mono', monospace; text-align: center; }
+#calor h1 { width: 1400px; margin: 130px auto 50px; padding: 18px 0; background: #a80000; color: #fff; font: bold 72px 'DejaVu Sans Mono', monospace; text-align: center; }
 #calor p { width: 1400px; margin: 0 auto 34px; color: #fff; }
 #calor b { color: #ffff54; }
