@@ -1,0 +1,6 @@
+#!/bin/sh
+# Sensor de la Raspberry; en otros equipos no anota nada
+for z in /sys/class/thermal/thermal_zone*; do
+  [ "$(cat "$z/type" 2>/dev/null)" = cpu-thermal ] && cat "$z/temp" > /run/sonara-temperatura
+done
+exit 0

@@ -49,7 +49,7 @@ rm -rf "$root/usr/local/lib/python3.12/dist-packages/"{bin,share}
 mkdir -p "$root/home/sonara/"{Música,Videos,.config} "$root/media"
 printf 'XDG_MUSIC_DIR="$HOME/Música"\nXDG_VIDEOS_DIR="$HOME/Videos"\n' > "$root/home/sonara/.config/user-dirs.dirs"
 dentro chown -R sonara:sonara /home/sonara
-dentro systemctl -q enable sonara.service sonara-apagar.path sonara-corte.path sonara-reiniciar.path sonara-practica.service sonara-terminal.path sonara-instalar.path sonara-panico.path sonara-fallo.service NetworkManager.service
+dentro systemctl -q enable sonara.service sonara-apagar.path sonara-corte.path sonara-temperatura.service sonara-reiniciar.path sonara-practica.service sonara-terminal.path sonara-instalar.path sonara-panico.path sonara-fallo.service NetworkManager.service
 dentro systemctl -q disable hostapd.service 2>/dev/null || true
 dentro systemctl -q mask hostapd.service getty@tty1.service NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer
 dentro systemctl -q set-default graphical.target

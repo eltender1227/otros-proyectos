@@ -118,20 +118,56 @@ function sensor() {
   } catch (e) { /* equipo sin sensor */ }
   return '';
 }
+// Tras un apagado por calor queda una marca con los intentos de encender; al enfriarse queda vacía.
+const COOL = 40, BOOT = process.env.SONARA_BOOT || '/run/sonara-temperatura';
+const mark = () => path.join(app.getPath('userData'), 'calor');
+function setMark(tries) {
+  try {
+    const f = fs.openSync(mark(), 'w');
+    fs.writeSync(f, String(tries));
+    fs.fsyncSync(f); // tiene que quedar en la memoria aunque se corte la corriente
+    fs.closeSync(f);
+  } catch (e) { /* sin espacio: se apaga igual */ }
+}
+// Se usa la temperatura tomada al empezar a encender: arrancar ya calienta el procesador varios grados.
+function stillHot(file) {
+  let tries = '', now = 0;
+  try { tries = fs.readFileSync(mark(), 'utf8'); } catch (e) { /* nunca se apagó por calor */ }
+  if (!tries) return 0;
+  for (const f of [BOOT, file]) if (!now) try { now = Number(fs.readFileSync(f, 'utf8')) / 1000; } catch (e) { /* no se tomó */ }
+  // al tercer intento basta con menos de 60: donde hace calor quizá nunca baje de 40 y no se podría volver a usar
+  if (now < COOL || (Number(tries) >= 2 && now < 60)) { setMark(''); return 0; }
+  setMark(Number(tries) + 1);
+  return now;
+}
+function refuse(win, now) {
+  win.webContents.once('did-finish-load', () => {
+    let left = 5;
+    const tell = () => {
+      if (!win.isDestroyed()) win.webContents.send('os-heat', left, Math.round(now), true);
+      if (left-- <= 0) { clearInterval(timer); fs.writeFileSync('/run/sonara/apagar', ''); }
+    };
+    const timer = setInterval(tell, 1000);
+    tell();
+  });
+}
 function watchHeat(win) {
   const file = sensor();
   if (!file) return;
+  const before = stillHot(file);
+  if (before) { refuse(win, before); return; }
   let hot = 0, danger = 0, end = 0, off = false;
   const degrees = () => { try { return Number(fs.readFileSync(file, 'utf8')) / 1000; } catch (e) { return 0; } };
   setInterval(() => {
     const now = degrees();
     // a 90 no se espera ni se guarda nada: corte inmediato (dos lecturas, por si el sensor falla una vez)
     danger = now >= DANGER ? danger + 1 : 0;
-    if (danger >= 2) { fs.writeFileSync('/run/sonara/corte', ''); return; }
+    if (danger >= 2) { if (!end) setMark(0); fs.writeFileSync('/run/sonara/corte', ''); return; }
     if (!end) {
       hot = now >= HOT ? hot + 1 : 0;
       if (hot < 5) return; // cinco segundos seguidos: un pico suelto no cuenta
       end = Date.now() + WAIT * 1000;
+      setMark(0);
       if (!win.isDestroyed()) { win.show(); win.moveTop(); win.focus(); } // por si YTLoader está delante
     }
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));

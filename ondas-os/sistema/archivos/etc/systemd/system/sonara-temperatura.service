@@ -1,0 +1,12 @@
+[Unit]
+Description=Anota la temperatura al empezar a encender (la usa el aviso de calor)
+DefaultDependencies=no
+After=systemd-udev-trigger.service
+Before=sonara.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sonara-temperatura
+
+[Install]
+WantedBy=sysinit.target
