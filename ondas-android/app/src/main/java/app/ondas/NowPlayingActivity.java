@@ -141,12 +141,7 @@ public class NowPlayingActivity extends Activity {
         controls = new LinearLayout(this);
         page = root;
         controls.setGravity(Gravity.CENTER);
-        controls.addView(Ui.iconButton(this, R.drawable.ic_prev, "Anterior", v -> { if (service() != null) service().skip(-1); }));
-        controls.addView(Ui.iconButton(this, R.drawable.ic_back, "Atrasar 15 segundos", v -> jump(-15000)));
-        play = Ui.iconButton(this, R.drawable.ic_play, "Reproducir o pausar", v -> { if (service() != null) service().toggle(); });
-        controls.addView(play);
-        controls.addView(Ui.iconButton(this, R.drawable.ic_forward, "Adelantar 15 segundos", v -> jump(15000)));
-        controls.addView(Ui.iconButton(this, R.drawable.ic_next, "Siguiente", v -> { if (service() != null) service().skip(1); }));
+        // a la izquierda qué suena después, en medio la reproducción y a la derecha sonido y letra
         again = Ui.iconButton(this, R.drawable.ic_repeat, "Repetir", v -> { PlayerService.repeat = !PlayerService.repeat; showRepeat(); });
         showRepeat();
         controls.addView(again);
@@ -160,6 +155,12 @@ public class NowPlayingActivity extends Activity {
             int songs = PlayerService.queue.size();
             if (service() != null && songs > 1) service().skip(1 + (int) (Math.random() * (songs - 1)));
         }));
+        controls.addView(Ui.iconButton(this, R.drawable.ic_prev, "Anterior", v -> { if (service() != null) service().skip(-1); }));
+        controls.addView(Ui.iconButton(this, R.drawable.ic_back, "Atrasar 15 segundos", v -> jump(-15000)));
+        play = Ui.iconButton(this, R.drawable.ic_play, "Reproducir o pausar", v -> { if (service() != null) service().toggle(); });
+        controls.addView(play);
+        controls.addView(Ui.iconButton(this, R.drawable.ic_forward, "Adelantar 15 segundos", v -> jump(15000)));
+        controls.addView(Ui.iconButton(this, R.drawable.ic_next, "Siguiente", v -> { if (service() != null) service().skip(1); }));
         controls.addView(Ui.iconButton(this, R.drawable.ic_eq, "Ecualizador", v -> startActivity(new Intent(this, EqualizerActivity.class))));
         textButton = Ui.iconButton(this, R.drawable.ic_lyrics, "Ocultar la letra", v -> {
             prefs().edit().putBoolean("lyrics", !wantsLyrics()).apply();
