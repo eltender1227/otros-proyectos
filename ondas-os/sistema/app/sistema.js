@@ -5,6 +5,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
 const { prepare } = require('./camrec.js');
 const youtube = require('./youtube.js');
+const { missing } = require('./mandos.js');
 
 const LIVE = '/run/sonara-iso'; // existe si se arrancó desde el ISO, sin instalar
 const live = fs.existsSync(LIVE + '/base');
@@ -86,11 +87,14 @@ ipcMain.handle('os-installing', () => { try { return fs.readFileSync(LIVE + '/es
 // ---------- YTLoader ----------
 let ytl = null;
 ipcMain.handle('os-ytl', e => {
-  if (ytl) return;
+  if (ytl) return '';
+  const lack = missing(); // con solo el control no se podría usar ni cerrar
+  if (lack) return lack;
   ytl = spawn('/usr/local/bin/sonara-ytloader', { stdio: 'ignore' });
   const over = () => { if (!ytl) return; ytl = null; if (!e.sender.isDestroyed()) e.sender.send('os-usb'); }; // lo nuevo aparece en Sonara
   ytl.on('error', over);
   ytl.on('exit', over);
+  return '';
 });
 
 // ---------- YouTube ----------

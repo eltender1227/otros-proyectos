@@ -1,17 +1,17 @@
 # Sonara OS
 
-Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.3.1, para PC de 64 bits (BIOS o UEFI, también con
+Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.3.2, para PC de 64 bits (BIOS o UEFI, también con
 arranque seguro). **La versión para Raspberry Pi todavía no existe.**
 
 - El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
 - La primera vez pide el Wi-Fi y su clave; después recuerda la red.
-- **Apps** junta los programas: YouTube, YTLoader y la terminal.
+- **Apps** junta los programas: YouTube, YTLoader y la terminal. YTLoader solo abre si hay mouse y teclado conectados.
 - **YouTube** en su versión para teles, con flechas y OK. Se entra con la cuenta desde el celular. Mantener **Esc** (o la tecla
   Inicio) vuelve a Sonara. No es una app oficial: YouTube podría dejar de abrirla.
 - Reproduce lo que haya en una memoria USB (solo lectura), lo que llegue con **Del celular** y lo que bajes con **YTLoader**, que viene incluido.
 - Abre grabaciones **.camrec** de Camtasia Studio 8 y anteriores, como hace [REDcania](https://github.com/eltender1227/REDcania):
   la primera vez prepara una copia MP4 y guarda las cinco últimas.
-- **Configuración** es un panel a la derecha, con flechas y OK: red, sonido, letra, almacenamiento, aplicaciones, información y apagar.
+- **Configuración** es un panel a la derecha, con flechas y OK: red, sonido, letra, almacenamiento, información y apagar.
 - `Ctrl + Alt + F2` (o `Ctrl + Alt + T`) abre **TERMINAL DEBUG SONARA OS**, una terminal de root **sin clave**: quien tenga el teclado
   manda en el equipo. Se cierra con `exit`. Sonara y YTLoader corren con un usuario normal.
 - Mantener **R** cuatro segundos provoca un kernel panic de verdad. El equipo se reinicia solo y al encender cuenta qué falló.

@@ -470,17 +470,22 @@ var playCamrec; // la llama app.js al poner un video
   }
 
   // ---------- YTLoader ----------
-  function ytl() { player.pause(); sonaraOS.ytl(); }
+  function ytl() {
+    sonaraOS.ytl().then(function (lack) {
+      if (lack) notice('YTLoader se usa con mouse y teclado. Conecta ' + lack + ' y vuelve a abrirlo.');
+      else player.pause();
+    });
+  }
 
   // ---------- YouTube ----------
   function youtube() { player.pause(); sonaraOS.youtube(); }
-  sonaraOS.onYoutube(function (problem) {
-    if (!problem) return;
+  sonaraOS.onYoutube(function (problem) { if (problem) notice(problem); });
+  function notice(text) {
     var box = document.querySelector('#aviso');
-    box.textContent = problem;
+    box.textContent = text;
     box.className = 'on';
-    setTimeout(function () { if (box.textContent === problem) box.className = ''; }, 6000);
-  });
+    setTimeout(function () { if (box.textContent === text) box.className = ''; }, 6000);
+  }
 
   // ---------- apartado Apps ----------
   var APPS = [
