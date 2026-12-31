@@ -16,7 +16,7 @@ fs.mkdirSync(out, { recursive: true });
 for (const f of ['main.js', 'extract.js', 'package.json']) fs.copyFileSync(path.join(pc, f), path.join(out, f));
 fs.cpSync(path.join(pc, 'ui'), path.join(out, 'ui'), { recursive: true });
 for (const f of ['sistema.js', 'camrec.js', 'youtube.js', 'mandos.js', 'preload-youtube.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
-fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')), version: '0.3.2' }, null, 2));
+fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')), version: '0.3.3' }, null, 2));
 fs.writeFileSync(path.join(out, 'preload.js'), fs.readFileSync(path.join(pc, 'preload.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'preload-os.js'), 'utf8'));
 for (const f of ['os.js', 'os.css']) fs.copyFileSync(path.join(__dirname, f), path.join(out, 'ui', f));
 

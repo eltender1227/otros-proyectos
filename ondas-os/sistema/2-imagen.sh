@@ -23,6 +23,17 @@ echo sonara > "$root/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 sonar
 # sin esto el sonido se corta en máquinas virtuales: su reloj no es exacto
 sed -i 's/^load-module module-udev-detect$/load-module module-udev-detect tsched=0/' "$root/etc/pulse/default.pa"
 grep -q 'udev-detect tsched=0' "$root/etc/pulse/default.pa"
+
+# ---------- letras de otros idiomas: chino, japonés, coreano, árabe, tailandés, hindi… (Noto Sans; sin esto salen cuadritos) ----------
+letras="$root/usr/share/fonts/letras"
+if [ ! -s "$letras/NotoSansCJK-Bold.ttc" ]; then
+  rm -rf "$letras" fuentes; mkdir -p "$letras" fuentes
+  ( cd fuentes; apt-get -q download fonts-noto-cjk fonts-noto-core 2> /dev/null
+    for d in *.deb; do dpkg-deb --fsys-tarfile "$d" | tar -x --strip-components=6 -C "$letras" --wildcards --no-same-owner \
+      '*/NotoSansCJK-Regular.ttc' '*/NotoSansCJK-Bold.ttc' '*/NotoSans*-Regular.ttf' '*/NotoSans*-Bold.ttf' 2> /dev/null || true; done )
+  rm -rf fuentes
+fi
+[ "$(ls "$letras" | wc -l)" -gt 150 ] && [ -s "$letras/NotoSansCJK-Regular.ttc" ] && [ -s "$letras/NotoSansCJK-Bold.ttc" ]
 dentro() { chroot "$root" "$@"; }
 trap 'umount -q "$root"/{sys,proc,dev} 2>/dev/null || true' EXIT
 mount --bind /dev "$root/dev"; mount -t proc proc "$root/proc"; mount -t sysfs sys "$root/sys"
@@ -66,6 +77,8 @@ dentro update-initramfs -u
 rm -rf "$root"/usr/lib/udev/hwdb.d "$root"/etc/udev/hwdb.d "$root"/usr/libexec/gcc "$root"/usr/share/{poppler,ghostscript,lintian,bug} "$root"/var/lib/dpkg/info "$root"/usr/share/fonts/{X11,type1,opentype} "$root"/usr/share/grub "$root"/usr/share/libwacom
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/apt/*.bin "$root"/usr/share/icons/{Humanity*,ubuntu-mono*} "$root"/usr/share/icons/Adwaita/*x* "$root"/boot/System.map-* "$root"/etc/resolv.conf
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
+# la lista de letras ya hecha: si no, se haría en cada arranque del ISO
+dentro fc-cache -sf
 umount "$root"/{sys,proc,dev}
 
 # ---------- VirtualBox: una copia (enlaces, no ocupa) sin firmware ni controladores de equipos reales ----------
