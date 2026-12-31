@@ -49,6 +49,8 @@ public class NowPlayingActivity extends Activity {
     private Lyrics lyrics;
     private ImageButton add, textButton;
     private LinearLayout page, controls;
+    private FrameLayout info; // tiempo y ANTI-TOUCH
+    private AntiTouch anti;
     private boolean quiet;
     private int swallowed;
     private ImageView backdrop;
@@ -122,7 +124,19 @@ public class NowPlayingActivity extends Activity {
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         time = Ui.text(this, 13, SOFT);
         time.setGravity(Gravity.CENTER);
-        root.addView(time, new LinearLayout.LayoutParams(-1, -2));
+        info = new FrameLayout(this);
+        info.addView(time, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+        anti = new AntiTouch(this);
+        // en la tele no hay pantalla que tocar
+        if (!Ui.tv(this)) {
+            Button lock = Ui.withIcon(Ui.button(this, "ANTI-TOUCH", v -> { anti.show(PlayerService.track()); anti.lock(); }), R.drawable.ic_lock);
+            lock.setTextSize(12);
+            lock.setMinHeight(0);
+            lock.setMinimumHeight(0);
+            lock.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            info.addView(lock, new FrameLayout.LayoutParams(-2, Ui.dp(this, 44), Gravity.END | Gravity.CENTER_VERTICAL));
+        }
+        root.addView(info, new LinearLayout.LayoutParams(-1, -2));
 
         controls = new LinearLayout(this);
         page = root;
@@ -171,6 +185,7 @@ public class NowPlayingActivity extends Activity {
         waves.setAlpha(0.3f);
         screen.addView(waves, new FrameLayout.LayoutParams(-1, Ui.dp(this, wide ? Math.min(260, free / 2) : 260), Gravity.CENTER_VERTICAL));
         screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        screen.addView(anti, new FrameLayout.LayoutParams(-1, -1));
         setContentView(screen);
         Ui.edgeToEdge(this, root);
         play.requestFocus();
@@ -180,7 +195,7 @@ public class NowPlayingActivity extends Activity {
         if (quiet == hidden) return;
         quiet = hidden;
         TransitionManager.beginDelayedTransition(page);
-        time.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        info.setVisibility(hidden ? View.GONE : View.VISIBLE);
         controls.setVisibility(hidden ? View.GONE : View.VISIBLE);
     }
 
@@ -195,6 +210,12 @@ public class NowPlayingActivity extends Activity {
     /** Escondidos, la primera flecha u OK del control solo los trae de vuelta. */
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         int key = event.getKeyCode();
+        if (anti.on()) {
+            // siguen sirviendo el volumen y los botones de los audífonos; lo demás, ni «atrás»
+            boolean sound = media(key) || key == KeyEvent.KEYCODE_VOLUME_UP
+                    || key == KeyEvent.KEYCODE_VOLUME_DOWN || key == KeyEvent.KEYCODE_VOLUME_MUTE;
+            return !sound || super.dispatchKeyEvent(event);
+        }
         if (event.getAction() == KeyEvent.ACTION_UP && key == swallowed) {
             swallowed = 0;
             return true;
@@ -213,6 +234,11 @@ public class NowPlayingActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+    private static boolean media(int key) {
+        return key == KeyEvent.KEYCODE_HEADSETHOOK || key == KeyEvent.KEYCODE_MEDIA_PLAY || key == KeyEvent.KEYCODE_MEDIA_PAUSE
+                || (key >= KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && key <= KeyEvent.KEYCODE_MEDIA_FAST_FORWARD);
+    }
+
     private static PlayerService service() { return PlayerService.current; }
 
     private void jump(int ms) {
@@ -225,8 +251,9 @@ public class NowPlayingActivity extends Activity {
         again.setContentDescription(PlayerService.repeat ? "Repetir activado" : "Repetir desactivado");
     }
 
-    @Override protected void onResume() { super.onResume(); offset = SettingsActivity.offset(this); tick.run(); wake(); }
+    @Override protected void onResume() { super.onResume(); offset = SettingsActivity.offset(this); tick.run(); wake(); anti.sensor(true); }
     @Override protected void onPause() { super.onPause(); handler.removeCallbacks(tick); handler.removeCallbacks(hide); }
+    @Override protected void onStop() { super.onStop(); anti.sensor(false); }
 
     @Override public boolean onKeyDown(int key, KeyEvent event) {
         PlayerService s = service();
@@ -246,6 +273,7 @@ public class NowPlayingActivity extends Activity {
         PlayerService s = service();
         if (t == null) return;
         if (t != shown) load(t);
+        if (anti.on()) anti.show(t);
         blurBackdrop();
         int pos = s == null ? 0 : s.position();
         time.setText(clock(pos) + " / " + clock(s == null ? 0 : s.duration()));

@@ -6,6 +6,7 @@ Versión de prueba (0.6). Android 5.0 o posterior.
 - La **lupa** busca canciones y videos por título o artista, sin importar acentos ni mayúsculas.
 - Música y videos van agrupados por letra, con una barra A-Z a la derecha para saltar.
 - **Ecualizador** de cinco bandas con siete ajustes listos y **sonido 3D** (el de Android; no es Dolby Atmos), para música y videos (en Configuración y en "Ahora suena").
+- **ANTI-TOUCH** (en "Ahora suena"), para caminar con el celular en la bolsa: ignora los toques y, si hay sensor de proximidad, apaga la pantalla al guardarlo. Se quita deslizando el candado. El volumen y los audífonos siguen funcionando.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
 - En Android TV se llama **Sonara TV**: aparece en la pantalla de inicio y se maneja con el control remoto.
 
