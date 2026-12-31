@@ -103,10 +103,10 @@ public class EqualizerActivity extends Activity {
         int[] gains = Eq.gains(this);
         power.setText(on ? "Apagar" : "Encender");
         power.setBackground(Ui.focusable(this, Ui.PANEL));
-        wide.setText("Doblylibitini Atisimosos: " + (Eq.wide(this) ? "sí" : "no"));
+        wide.setText("Sonido 3D: " + (Eq.wide(this) ? "sí" : "no"));
         wide.setTextColor(Eq.wide(this) ? Ui.ACCENT : Ui.TEXT);
         wide.setBackground(Ui.focusable(this, Ui.PANEL));
-        note.setText(Eq.wide(this) && Eq.wideFailed ? "Este equipo no permite el Doblylibitini Atisimosos."
+        note.setText(Eq.wide(this) && Eq.wideFailed ? "Este equipo no permite el sonido 3D."
                 : on && Eq.failed ? "Este equipo no permite ecualizar el sonido." : "Vale para toda la música y los videos.");
         for (int i = 0; i < presets.length; i++) {
             boolean chosen = on && Arrays.equals(gains, Eq.VALUES[i]);
