@@ -10,7 +10,7 @@ Todo va agrupado por letra, con una barra A-Z a la derecha para saltar. La **lup
 
 ## Ecualizador
 
-En **Configuración** o en el botón de la barra: cinco bandas, siete ajustes listos y **sonido envolvente**, que abre el estéreo (en canciones en mono no cambia nada; no es Dolby Atmos). Si la tele deja sin sonido lo ecualizado, la app lo nota a los pocos segundos, lo apaga y se abre de nuevo.
+En **Configuración** o en el botón de la barra: cinco bandas, siete ajustes listos y **Doblylibitini Atisimosos** (sonido envolvente), que abre el estéreo (en canciones en mono no cambia nada; no es Dolby Atmos). Si la tele deja sin sonido lo ecualizado, la app lo nota a los pocos segundos, lo apaga y se abre de nuevo.
 
 ## Música del celular
 

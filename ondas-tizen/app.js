@@ -341,7 +341,7 @@ function showEq() {
   $('#bands').className = on ? '' : 'dim';
   $('#eqpower').textContent = on ? 'Apagar' : 'Encender';
   $('#eqpower').className = on ? 'on' : '';
-  $('#eqwide').textContent = 'Sonido envolvente: ' + (Eq.wide() ? 'sí' : 'no');
+  $('#eqwide').textContent = 'Doblylibitini Atisimosos: ' + (Eq.wide() ? 'sí' : 'no');
   $('#eqwide').className = Eq.wide() ? 'on' : '';
   $('#eqbutton').className = on || Eq.wide() ? 'on' : '';
   $('#eqnote').textContent = localStorage.eqFailed ? 'Este equipo se quedó sin sonido al usarlo, así que se apagó.' : 'Vale para toda la música y los videos.';
