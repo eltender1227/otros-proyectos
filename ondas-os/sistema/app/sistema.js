@@ -88,7 +88,7 @@ ipcMain.handle('os-installing', () => { try { return fs.readFileSync(LIVE + '/es
 // ---------- YTLoader ----------
 let ytl = null;
 ipcMain.handle('os-ytl', e => {
-  if (ytl) return '';
+  if (ytl) { spawn('/usr/local/bin/sonara-adelante', { stdio: 'ignore' }).on('error', () => {}); return ''; } // ya abierto: al frente
   const lack = missing(); // con solo el control no se podría usar ni cerrar
   if (lack) return lack;
   ytl = spawn('/usr/local/bin/sonara-ytloader', { stdio: 'ignore' });

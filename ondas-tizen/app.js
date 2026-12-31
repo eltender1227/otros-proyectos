@@ -590,6 +590,7 @@ function visible() {
   // con el ecualizador abierto, las flechas no salen de él
   return [].filter.call(document.querySelectorAll($('#equalizer').hidden ? 'button, #query' : '#equalizer button'), function (b) { return b.getClientRects().length; });
 }
+function below(b) { return $('#bar').contains(b); }
 function move(dx, dy) {
   var from = document.activeElement, buttons = visible(), best = null, score = Infinity;
   if (buttons.indexOf(from) < 0) { if (buttons[0]) buttons[0].focus(); return; }
@@ -600,7 +601,11 @@ function move(dx, dy) {
     var x = r.left + r.width / 2 - a.left - a.width / 2, y = r.top + r.height / 2 - a.top - a.height / 2;
     var ahead = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx);
     if (b.id === 'query' && dy) side = 0; // es ancho: se llega desde cualquier columna
-    if (ahead > 1 && ahead + side * 3 < score) { score = ahead + side * 3; best = b; }
+    var points = ahead + side * 3;
+    // entre el menú y la barra se pasa primero por las canciones, aunque queden a un lado
+    if (dy > 0 && from.className !== 'card' && !below(from) && below(b)) points += 9999;
+    if (dy < 0 && below(from) && !below(b) && b.className !== 'card') points += 9999;
+    if (ahead > 1 && points < score) { score = points; best = b; }
   });
   if (best) { best.focus(); if (best.className === 'card') best.scrollIntoView(false); }
 }

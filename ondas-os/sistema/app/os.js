@@ -580,7 +580,6 @@ var playCamrec; // la llama app.js al poner un video
   function ytl() {
     sonaraOS.ytl().then(function (lack) {
       if (lack) notice('YTLoader se usa con mouse y teclado. Conecta ' + lack + ' y vuelve a abrirlo.');
-      else player.pause();
     });
   }
 

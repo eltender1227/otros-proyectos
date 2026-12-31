@@ -1,0 +1,41 @@
+#!/usr/bin/python3
+"""Trae al frente las ventanas de YTLoader que quedaron detrás de Sonara."""
+import ctypes as c
+X = c.CDLL('libX11.so.6')
+L, P = c.c_ulong, c.c_void_p
+X.XOpenDisplay.restype = P
+X.XDefaultRootWindow.argtypes, X.XDefaultRootWindow.restype = [P], L
+X.XInternAtom.argtypes, X.XInternAtom.restype = [P, c.c_char_p, c.c_int], L
+X.XGetWindowProperty.argtypes = [P, L, L, c.c_long, c.c_long, c.c_int, L] + [P] * 5
+X.XSendEvent.argtypes = [P, L, c.c_int, c.c_long, P]
+X.XSync.argtypes = [P, c.c_int]
+
+
+class Mensaje(c.Structure):
+    _fields_ = [('type', c.c_int), ('serial', L), ('send_event', c.c_int), ('display', P), ('window', L),
+                ('message_type', L), ('format', c.c_int), ('data', c.c_long * 5), ('resto', c.c_long * 24)]
+
+
+d = X.XOpenDisplay(None)
+raiz = X.XDefaultRootWindow(d)
+
+
+def leer(ventana, nombre):
+    tipo, formato, n, falta, datos = L(), c.c_int(), L(), L(), P()
+    X.XGetWindowProperty(d, ventana, X.XInternAtom(d, nombre, 0), 0, 4096, 0, 0,
+                         *map(c.byref, (tipo, formato, n, falta, datos)))
+    if not datos.value:
+        return []
+    if formato.value == 32:
+        return list(c.cast(datos, c.POINTER(L))[:n.value])
+    return c.string_at(datos, n.value).lower().split(b'\0')
+
+
+# de atrás hacia delante, para que conserven su orden
+for v in leer(raiz, b'_NET_CLIENT_LIST_STACKING'):
+    if any(b'sonara' in parte for parte in leer(v, b'WM_CLASS')):
+        continue
+    m = Mensaje(type=33, window=v, message_type=X.XInternAtom(d, b'_NET_ACTIVE_WINDOW', 0), format=32)
+    m.data[0] = 2  # lo pide la persona, no un programa
+    X.XSendEvent(d, raiz, 0, 0x180000, c.byref(m))
+X.XSync(d, 0)

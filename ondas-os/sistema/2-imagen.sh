@@ -90,6 +90,18 @@ if [ -n "${VIRTUAL:-}" ]; then
   # el Bluetooth sí se queda: VirtualBox le puede prestar el de la PC por USB
   find "$root/usr/lib/firmware" \( -type f -o -type l \) ! -name 'regulatory.db*' ! -path '*/rtl_bt/*' ! -path '*/ar3k/*' ! -path '*/intel/ibt*' ! -name 'BCM*.hcd*' ! -name 'BT_RAM_CODE*' -delete
   find -L "$root/usr/lib/firmware" -type l -delete; find "$root/usr/lib/firmware" -mindepth 1 -type d -empty -delete
+  # el de las antenas soldadas (PCI) no se puede prestar
+  find "$root/usr/lib/firmware/intel" -name 'ibt*-pci*' -delete
+  # la negrita de chino, japonés y coreano se hace engrosando la normal; los signos de señas y cuneiformes no se usan
+  rm -f "$root"/usr/share/fonts/letras/NotoSans{CJK-Bold.ttc,SignWriting-Regular.ttf,Cuneiform-Regular.ttf}
+  dentro fc-cache -sf
+  # ffmpeg exige estas piezas para abrir, pero nadie usa sus funciones (voces robóticas, voz por radio, PostScript): quedan vacías
+  for l in "$root"/usr/lib/x86_64-linux-gnu/{libflite_cmu_us_*,libflite_cmu_time_awb,libcodec2,libgs}.so.*; do
+    [ -L "$l" ] && continue
+    nombre=$(readelf -d "$l" | sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p')
+    nm -D --defined-only "$l" | awk '$2=="T" && $3!~/^_(init|fini)$/ {sub(/@.*/,"",$3); print "void *" $3 "(void){return 0;}"}' > vacia.c
+    rm "$l"; gcc -w -shared -fPIC -fno-builtin -nostdlib -s -Wl,-soname,"$nombre" -o "$l" vacia.c
+  done; rm -f vacia.c
   for k in "$root"/usr/lib/modules/*/; do
     ( cd "$k/kernel"; find drivers/net/wireless -mindepth 1 -maxdepth 1 ! -name virtual ! -name Kconfig -exec rm -rf {} +
       find drivers/net/ethernet -mindepth 1 -maxdepth 1 ! -name intel ! -name amd ! -name realtek -exec rm -rf {} +
@@ -97,6 +109,8 @@ if [ -n "${VIRTUAL:-}" ]; then
         drivers/gpu/drm/{amd,i915,xe,nouveau,radeon} drivers/net/ethernet/intel/{ice,i40e,iavf,ixgbe,ixgbevf,fm10k,idpf,libeth,igc} \
         sound/{soc,firewire,isa,pcmcia,xen} net/{netfilter/ipvs,nfc,can,x25,rose,netrom,ax25,mpls,smc,9p,mac802154,ieee802154,sunrpc,rxrpc} \
         fs/{nfs,nfsd,smb,cifs,lockd,ntfs,hfs,hfsplus,ufs,minix,affs,befs,bfs,efs,erofs,romfs,hpfs,omfs,qnx4,qnx6,sysv,adfs,freevxfs,jffs2,9p,netfs} )
+    # sueltos ocupan menos en el ISO: se comprimen todos juntos
+    find "$k/kernel" -name '*.ko.zst' -print0 | xargs -0 -P4 -n50 zstd -dqf --rm
     cp --remove-destination "$k"/modules.dep "$k"/modules.dep.copia; rm "$k"/modules.{dep,dep.bin,alias,alias.bin,symbols,symbols.bin,softdep,devname}; mv "$k"/modules.dep.copia "$k"/modules.dep
     dentro depmod "$(basename "$k")"
   done
@@ -172,5 +186,5 @@ xorriso -as mkisofs -quiet -r -V SONARA_ISO -o "$iso" \
   -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B efi-iso.img -appended_part_as_gpt \
   -c /boot/boot.cat -b /boot/grub/bios.img -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
   -eltorito-alt-boot -e '--interval:appended_partition_2:::' -no-emul-boot iso
-rm -rf iso efi-iso.img virtual
+rm -rf iso efi-iso.img; [ -n "${GUARDA:-}" ] || rm -rf virtual
 echo "Listo: $iso ($(du -m "$iso" | cut -f1) MB)"
