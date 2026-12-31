@@ -7,7 +7,12 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,6 +36,19 @@ final class ShareServer {
         Content lyrics(int index) throws IOException;
         Content cover(int index) throws IOException;
     }
+
+    /** Un aparato que entró con el código. */
+    static final class Guest {
+        final String address;
+        String name = "";
+        boolean expelled;
+        private long seen;
+        private final Set<Socket> open = new HashSet<>();
+        Guest(String address) { this.address = address; }
+    }
+    /** La tele y la computadora preguntan cada 5 segundos: si callan más que esto, se fueron. */
+    static final long AWAY = 16000;
+    private final Map<String, Guest> guests = new LinkedHashMap<>();
 
     private final Source source;
     private final String code;
@@ -62,29 +80,91 @@ final class ShareServer {
         pool.shutdownNow();
     }
 
+    /** Los conectados y los expulsados, en el orden en que llegaron. */
+    List<Guest> guests() {
+        List<Guest> now = new ArrayList<>();
+        synchronized (guests) {
+            for (Guest g : guests.values())
+                if (g.expelled || !g.open.isEmpty() || System.nanoTime() / 1000000 - g.seen < AWAY) now.add(g);
+        }
+        return now;
+    }
+
+    /** Lo desconecta y no lo deja entrar otra vez, aunque sepa el código, hasta dejar de compartir o admit(). */
+    void expel(String address) {
+        List<Socket> cut;
+        synchronized (guests) {
+            Guest g = guests.get(address);
+            if (g == null) return;
+            g.expelled = true;
+            cut = new ArrayList<>(g.open);
+        }
+        new Thread(() -> { for (Socket s : cut) try { s.close(); } catch (IOException ignored) { } }).start();
+    }
+
+    void admit(String address) {
+        synchronized (guests) {
+            Guest g = guests.get(address);
+            if (g != null) { g.expelled = false; g.seen = 0; }
+        }
+    }
+
+    /** Anota quién pide; null si fue expulsado. */
+    private Guest enter(Socket s, String agent) {
+        String address = s.getInetAddress().getHostAddress();
+        synchronized (guests) {
+            Guest g = guests.get(address);
+            if (g == null) guests.put(address, g = new Guest(address));
+            if (g.expelled) return null;
+            String name = name(agent);
+            if (!name.isEmpty()) g.name = name;
+            g.seen = System.nanoTime() / 1000000;
+            g.open.add(s);
+            return g;
+        }
+    }
+    private void leave(Guest g, Socket s) {
+        synchronized (guests) {
+            g.open.remove(s);
+            g.seen = System.nanoTime() / 1000000;
+        }
+    }
+    static String name(String agent) {
+        return agent.contains("Tizen") ? "Tele Samsung"
+                : agent.contains("Windows NT") ? "Computadora con Windows"
+                : agent.contains("Electron") && agent.contains("Linux") ? "Sonara Box" : "";
+    }
+
     private void serve(Socket client) {
         try (Socket s = client) {
             s.setSoTimeout(15000);
             BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), "ISO-8859-1"));
-            String request = r.readLine(), header, range = null;
+            String request = r.readLine(), header, range = null, agent = "";
             for (int n = 0; n < 50 && (header = r.readLine()) != null && !header.isEmpty(); n++)
                 if (header.regionMatches(true, 0, "Range:", 0, 6)) range = header.substring(6).trim();
+                else if (header.regionMatches(true, 0, "User-Agent:", 0, 11)) agent = header.substring(11);
             OutputStream out = s.getOutputStream();
             String[] parts = request == null ? new String[0] : request.split(" ");
             if (parts.length < 2 || !parts[0].equals("GET")) { status(out, "405 Method Not Allowed"); return; }
             String[] path = parts[1].split("/");
             if (path.length < 3 || !allowed(path[1])) { status(out, "403 Forbidden"); return; }
-            if (path[2].equals("list.json")) { list(out); return; }
-            int index = path.length == 4 ? Integer.parseInt(path[3]) : -1;
-            if (index < 0 || index >= source.songs().size()) { status(out, "404 Not Found"); return; }
-            Content c = path[2].equals("audio") ? source.audio(index)
-                    : path[2].equals("lrc") ? source.lyrics(index)
-                    : path[2].equals("cover") ? source.cover(index) : null;
-            if (c == null) status(out, "404 Not Found");
-            else send(out, c, path[2].equals("audio") ? range : null);
+            Guest guest = enter(s, agent);
+            if (guest == null) { status(out, "403 Forbidden"); return; }
+            try { answer(out, path, range); } finally { leave(guest, s); }
         } catch (IOException | RuntimeException e) {
             // la tele cortó la conexión o pidió algo mal formado
         }
+    }
+
+    private void answer(OutputStream out, String[] path, String range) throws IOException {
+        if (path[2].equals("list.json")) { list(out); return; }
+        int index = path.length == 4 ? Integer.parseInt(path[3]) : -1;
+        if (index < 0 || index >= source.songs().size()) { status(out, "404 Not Found"); return; }
+        Content c = path[2].equals("audio") ? source.audio(index)
+                : path[2].equals("lrc") ? source.lyrics(index)
+                : path[2].equals("cover") ? source.cover(index) : null;
+        if (c == null) status(out, "404 Not Found");
+        else send(out, c, path[2].equals("audio") ? range : null);
     }
 
     /** Con muchos códigos equivocados se deja de atender hasta volver a compartir. */

@@ -5,10 +5,10 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.content.res.ColorStateList;
 import android.widget.CheckBox;
 import android.widget.ScrollView;
-import android.os.Looper;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -19,6 +19,7 @@ import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -26,7 +27,8 @@ import java.util.Set;
 public class ShareActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView info, hint;
-    private LinearLayout folders;
+    private LinearLayout folders, guests;
+    private String drawn = "";
     private final Set<String> chosen = new HashSet<>();
     private Button toggle;
 
@@ -55,11 +57,17 @@ public class ShareActivity extends Activity {
 
         hint = Ui.text(this, 15, Ui.DIM);
         hint.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
-        root.addView(hint);
+        guests = new LinearLayout(this);
+        guests.setOrientation(LinearLayout.VERTICAL);
         folders = new LinearLayout(this);
         folders.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
-        scroll.addView(folders);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(guests);
+        page.addView(hint);
+        page.addView(folders);
+        scroll.addView(page);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
     }
@@ -106,10 +114,58 @@ public class ShareActivity extends Activity {
                 : folders.getChildCount() == 0 ? "No encontré carpetas con música."
                 : "Marca las carpetas que la tele puede ver:");
         for (int i = 0; i < folders.getChildCount(); i++) folders.getChildAt(i).setEnabled(!on);
+        guests();
         String ip = address();
         info.setText(!on ? "Pasa tu música a la tele\npor el Wi-Fi de casa.\n"
                 : ip == null ? "Conéctate a un Wi-Fi.\n"
                 : "En la tele o la computadora,\nabre Sonara → Del celular\n\nDirección\n" + ip + "\n\nCódigo\n" + ShareService.code + "\n");
+    }
+
+    /** Quién está oyendo la música de este celular, con su botón para sacarlo. */
+    private void guests() {
+        ShareServer server = ShareService.live;
+        List<ShareServer.Guest> now = server == null ? Collections.<ShareServer.Guest>emptyList() : server.guests();
+        StringBuilder key = new StringBuilder(server == null ? "no" : "si");
+        for (ShareServer.Guest g : now) key.append('|').append(g.address).append(g.name).append(g.expelled);
+        if (key.toString().equals(drawn)) return; // sin cambios: no se toca lo que la persona esté por pulsar
+        drawn = key.toString();
+        guests.removeAllViews();
+        if (server == null) return;
+        TextView title = Ui.bold(Ui.text(this, 18, Ui.ACCENT));
+        title.setText("Conectados a tu celular");
+        title.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 6));
+        guests.addView(title);
+        if (now.isEmpty()) {
+            TextView none = Ui.text(this, 15, Ui.DIM);
+            none.setText("Todavía no hay nadie.");
+            guests.addView(none);
+        }
+        for (ShareServer.Guest g : now) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(Ui.box(this, Ui.PANEL, 0));
+            row.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8));
+            LinearLayout who = new LinearLayout(this);
+            who.setOrientation(LinearLayout.VERTICAL);
+            String called = g.name.isEmpty() ? "Dispositivo" : g.name;
+            TextView name = Ui.oneLine(this, 17, g.expelled ? Ui.DIM : Ui.TEXT), about = Ui.oneLine(this, 14, Ui.DIM);
+            name.setText(called);
+            about.setText(g.expelled ? "Expulsado · " + g.address : g.address);
+            who.addView(name);
+            who.addView(about);
+            row.addView(who, new LinearLayout.LayoutParams(0, -2, 1));
+            Button act = Ui.button(this, g.expelled ? "Dejar entrar" : "Expulsar", v -> {
+                if (g.expelled) server.admit(g.address); else server.expel(g.address);
+                refresh();
+            });
+            act.setTextSize(16);
+            act.setTextColor(g.expelled ? Ui.ACCENT : 0xFFFF7A6B);
+            act.setContentDescription((g.expelled ? "Dejar entrar a " : "Expulsar a ") + called + " " + g.address);
+            row.addView(act);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.bottomMargin = Ui.dp(this, 8);
+            guests.addView(row, p);
+        }
     }
 
     private static String address() {

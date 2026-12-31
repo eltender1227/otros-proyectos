@@ -29,6 +29,7 @@ import java.util.Set;
 public class ShareService extends Service implements ShareServer.Source {
     static final int PORT = 8765;
     static String code; // null cuando no se está compartiendo
+    static ShareServer live; // para ver y expulsar a los conectados
 
     private final List<ShareServer.Song> songs = new ArrayList<>();
     private final List<Uri> uris = new ArrayList<>();
@@ -49,6 +50,7 @@ public class ShareService extends Service implements ShareServer.Source {
             return START_NOT_STICKY;
         }
         code = fresh;
+        live = server;
         wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ondas:share");
         wake.acquire(6 * 60 * 60 * 1000L);
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE))
@@ -118,6 +120,7 @@ public class ShareService extends Service implements ShareServer.Source {
 
     @Override public void onDestroy() {
         code = null;
+        live = null;
         if (server != null) server.close();
         if (wake != null && wake.isHeld()) wake.release();
         if (wifi != null && wifi.isHeld()) wifi.release();
