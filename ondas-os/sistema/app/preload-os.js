@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('sonaraOS', {
   install: id => ipcRenderer.invoke('os-install', id),
   installing: () => ipcRenderer.invoke('os-installing'),
   ytl: () => ipcRenderer.invoke('os-ytl'),
+  youtube: () => ipcRenderer.invoke('os-youtube'),
+  onYoutube: fn => ipcRenderer.on('os-youtube', (e, problem) => fn(problem)),
   camrec: url => ipcRenderer.invoke('os-camrec', url),
   onCamrec: fn => ipcRenderer.on('os-camrec', (e, n) => fn(n)),
   onUsb: fn => ipcRenderer.on('os-usb', () => fn()),

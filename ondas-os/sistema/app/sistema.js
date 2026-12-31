@@ -4,6 +4,7 @@ const { execFile, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
 const { prepare } = require('./camrec.js');
+const youtube = require('./youtube.js');
 
 const LIVE = '/run/sonara-iso'; // existe si se arrancó desde el ISO, sin instalar
 const live = fs.existsSync(LIVE + '/base');
@@ -92,6 +93,9 @@ ipcMain.handle('os-ytl', e => {
   ytl.on('exit', over);
 });
 
+// ---------- YouTube ----------
+ipcMain.handle('os-youtube', e => youtube.open(problem => { if (!e.sender.isDestroyed()) { e.sender.focus(); e.sender.send('os-youtube', problem); } }));
+
 // ---------- grabaciones .camrec ----------
 let job = null;
 ipcMain.handle('os-camrec', async (e, url) => {
@@ -172,6 +176,7 @@ function watchHeat(win) {
       if (hot < 5) return; // cinco segundos seguidos: un pico suelto no cuenta
       end = Date.now() + WAIT * 1000;
       setMark(0);
+      youtube.close();
       if (!win.isDestroyed()) { win.show(); win.moveTop(); win.focus(); } // por si YTLoader está delante
     }
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));

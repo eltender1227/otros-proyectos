@@ -289,7 +289,6 @@ var playCamrec; // la llama app.js al poner un video
     sonido: 'M3 9v6h4l5 5V4L7 9zM15 8v8a4.5 4.5 0 0 0 0-8zM15 3.500v2.100a7 7 0 0 1 0 12.800v2.100a9 9 0 0 0 0-17z',
     letra: 'M4 5h16v2.500H4zM4 10.700h10v2.500H4zM4 16.500h13V19H4z',
     disco: 'M4 4h16v7H4zM4 13h16v7H4zM7 6.500v2h2v-2zM7 15.500v2h2v-2z',
-    apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM11 7h2v2h-2zM11 11h2v6h-2z',
     apagar: 'M11 3h2v9h-2zM17.7 5.800l-1.5 1.500a6.5 6.5 0 1 1-8.4 0L6.3 5.800a8.5 8.5 0 1 0 11.4 0z'
   };
@@ -352,7 +351,6 @@ var playCamrec; // la llama app.js al poner un video
       row('Sonido', 'Volumen ' + level(), function () { enter('Sonido', soundPage); }, 'sonido');
       row('Letra', offsetText(), function () { enter('Letra', wordsPage); }, 'letra');
       var disk = row('Almacenamiento', '', function () { enter('Almacenamiento', diskPage); }, 'disco');
-      row('Aplicaciones', 'YTLoader', function () { enter('Aplicaciones', appsPage); }, 'apps');
       var info = row('Información', '', function () { enter('Información', infoPage); }, 'info');
       row('Apagar y reiniciar', '', function () { enter('Apagar y reiniciar', powerPage); }, 'apagar');
       netText().then(function (s) { net.say(s); });
@@ -394,10 +392,6 @@ var playCamrec; // la llama app.js al poner un video
       space.say(gb(i.free) + ' libres de ' + gb(i.total));
       usb.say(i.usb ? i.usb + (i.usb === 1 ? ' conectada' : ' conectadas') : 'Ninguna conectada');
     });
-  }
-  function appsPage() {
-    row('YTLoader', 'Descargar música y videos', function () { shut(); ytl(); });
-    row('Terminal de depuración', 'Ctrl + Alt + F2 · entra como root', function () { sonaraOS.power('terminal'); });
   }
   function infoPage() {
     var v = row('Versión', '…'), ip = row('Dirección IP', '…'), mem = row('Memoria', '…'), kernel = row('Kernel Linux', '…');
@@ -477,7 +471,40 @@ var playCamrec; // la llama app.js al poner un video
 
   // ---------- YTLoader ----------
   function ytl() { player.pause(); sonaraOS.ytl(); }
-  document.querySelector('#ytl').onclick = ytl;
+
+  // ---------- YouTube ----------
+  function youtube() { player.pause(); sonaraOS.youtube(); }
+  sonaraOS.onYoutube(function (problem) {
+    if (!problem) return;
+    var box = document.querySelector('#aviso');
+    box.textContent = problem;
+    box.className = 'on';
+    setTimeout(function () { if (box.textContent === problem) box.className = ''; }, 6000);
+  });
+
+  // ---------- apartado Apps ----------
+  var APPS = [
+    ['YouTube', 'Ver videos', '#d92d20', 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 8.5v7l6-3.500z', youtube],
+    ['YTLoader', 'Descargar', '#c2620a', 'M11 3h2v9l3.500-3.500 1.400 1.400L12 15.800 6.100 9.900l1.400-1.400L11 12zM4 18h16v3H4z', ytl],
+    ['Terminal', 'Ctrl + Alt + F2', '#3a4152', 'M4.500 5.500L11 12l-6.500 6.500-1.700-1.700L7.600 12 2.800 7.200zM12 16.500h9V19h-9z', function () { sonaraOS.power('terminal'); }]
+  ];
+  var songs = show;
+  show = function (message) {
+    var box = document.querySelector('#library'), at = tab === 'a' ? [].indexOf.call(box.children, document.activeElement) : -1;
+    songs(message);
+    if (tab !== 'a') return;
+    box.textContent = '';
+    APPS.forEach(function (a) {
+      var b = button('', a[4], 'card'), art = el('div', '', 'art');
+      art.style.background = a[2];
+      art.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + a[3] + '"/></svg>';
+      b.appendChild(art);
+      b.appendChild(el('b', a[0]));
+      b.appendChild(el('small', a[1]));
+      box.appendChild(b);
+    });
+    if (at >= 0) box.children[at].focus(); // conectar una memoria vuelve a dibujar la lista
+  };
 
   // ---------- grabaciones de Camtasia ----------
   var making = null;

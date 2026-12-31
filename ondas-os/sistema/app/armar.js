@@ -15,8 +15,8 @@ function change(file, pairs) {
 fs.mkdirSync(out, { recursive: true });
 for (const f of ['main.js', 'extract.js', 'package.json']) fs.copyFileSync(path.join(pc, f), path.join(out, f));
 fs.cpSync(path.join(pc, 'ui'), path.join(out, 'ui'), { recursive: true });
-for (const f of ['sistema.js', 'camrec.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
-fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')), version: '0.3.0' }, null, 2));
+for (const f of ['sistema.js', 'camrec.js', 'youtube.js', 'preload-youtube.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
+fs.writeFileSync(path.join(out, 'package.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8')), version: '0.3.1' }, null, 2));
 fs.writeFileSync(path.join(out, 'preload.js'), fs.readFileSync(path.join(pc, 'preload.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'preload-os.js'), 'utf8'));
 for (const f of ['os.js', 'os.css']) fs.copyFileSync(path.join(__dirname, f), path.join(out, 'ui', f));
 
@@ -24,7 +24,7 @@ change(path.join(out, 'ui', 'index.html'), [
   ['href="pc.css">', 'href="pc.css">\n<link rel="stylesheet" href="os.css">'],
   // la configuración es un panel propio (os.js), así que aquí no van las carpetas
   ['<h2>Carpetas</h2>\n  <p>Siempre se buscan canciones y videos en tus carpetas Música y Videos. Aquí puedes añadir otras.</p>', ''],
-  ['<button data-do="settings">', '<button id="ytl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9l3.5-3.5 1.4 1.4L12 15.8 6.1 9.9l1.4-1.4L11 12zM4 18h16v3H4z"/></svg> YTLoader</button><button data-do="settings">'],
+  ['<button data-do="settings">', '<button data-tab="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> Apps</button><button data-do="settings">'],
   ['<script src="app.js"></script>', '<div id="aviso"></div>\n<div id="volumen"></div>\n<div id="panel" hidden><div id="sombra"></div><aside></aside></div>\n<section id="setup"></section>\n'
     + '<script src="app.js"></script>\n<script src="os.js"></script>']
 ]);
