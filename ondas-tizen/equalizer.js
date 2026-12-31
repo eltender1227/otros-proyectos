@@ -10,7 +10,7 @@ var Eq = (function () {
   } catch (e) { /* nunca se ha usado */ }
 
   function build(player) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }) /* más colchón, para que no se corte */;
     pre = ctx.createGain();
     meter = ctx.createAnalyser();
     filters = BANDS.map(function (b) {

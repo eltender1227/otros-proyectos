@@ -1,6 +1,6 @@
 # Sonara OS
 
-Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.2, para PC de 64 bits (BIOS o UEFI, también con
+Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.3, para PC de 64 bits (BIOS o UEFI, también con
 arranque seguro). **La versión para Raspberry Pi todavía no existe.**
 
 - El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
@@ -15,7 +15,8 @@ arranque seguro). **La versión para Raspberry Pi todavía no existe.**
   Desde el ISO sin instalar también se reinicia, pero no recuerda nada.
 - En la Raspberry, si el procesador pasa cinco segundos seguidos a 80 °C o más sale **SOBRECALENTAMIENTO**, con una cuenta de 60 segundos y un pitido de 1 bit, y el
   equipo se apaga. A 90 °C o más se corta en el acto, sin guardar nada. Si
-  después de eso se enciende sin haber bajado de 40 °C, avisa y se apaga en 5 segundos (al tercer intento basta con menos de 60 °C). En una PC no se activa: ahí esa temperatura es normal al trabajar.
+  después de eso se enciende sin haber bajado de 40 °C, avisa y se apaga en 5 segundos (al tercer intento basta con menos de 60 °C). En una PC no se activa solo,
+  porque ahí esa temperatura es normal al trabajar; se prueba con `sonara-calor 82` en la terminal.
 
 ## Probar en VirtualBox
 

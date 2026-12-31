@@ -151,13 +151,17 @@ function refuse(win, now) {
     tell();
   });
 }
+// La orden «sonara-calor 82» de la terminal pone aquí una temperatura de mentira, para probar el aviso en una PC
+const FAKE = process.env.SONARA_FAKE || '/run/sonara-calor';
 function watchHeat(win) {
   const file = sensor();
-  if (!file) return;
   const before = stillHot(file);
   if (before) { refuse(win, before); return; }
   let hot = 0, danger = 0, end = 0, off = false;
-  const degrees = () => { try { return Number(fs.readFileSync(file, 'utf8')) / 1000; } catch (e) { return 0; } };
+  const degrees = () => {
+    for (const f of [FAKE, file]) try { return Number(fs.readFileSync(f, 'utf8')) / 1000; } catch (e) { /* no está */ }
+    return 0;
+  };
   setInterval(() => {
     const now = degrees();
     // a 90 no se espera ni se guarda nada: corte inmediato (dos lecturas, por si el sensor falla una vez)

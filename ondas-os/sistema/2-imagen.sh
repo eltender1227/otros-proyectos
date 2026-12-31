@@ -20,6 +20,9 @@ chown -R 0:0 "$root/opt/sonara"; chmod -R go-w "$root/opt/sonara"; chmod 4755 "$
 cp -r --no-preserve=ownership "$aqui/archivos"/. "$root/"
 echo sonara > "$root/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 sonara\n' > "$root/etc/hosts"
 : > "$root/etc/machine-id"
+# sin esto el sonido se corta en máquinas virtuales: su reloj no es exacto
+sed -i 's/^load-module module-udev-detect$/load-module module-udev-detect tsched=0/' "$root/etc/pulse/default.pa"
+grep -q 'udev-detect tsched=0' "$root/etc/pulse/default.pa"
 dentro() { chroot "$root" "$@"; }
 trap 'umount -q "$root"/{sys,proc,dev} 2>/dev/null || true' EXIT
 mount --bind /dev "$root/dev"; mount -t proc proc "$root/proc"; mount -t sysfs sys "$root/sys"

@@ -484,18 +484,29 @@ player.onerror = function () { if (queue[index]) $('#name').textContent = 'No se
 
 // ---------- ondas: barras que se mueven mientras suena ----------
 // Al pausar siguen moviéndose mientras bajan; ya abajo, se detienen.
-var settle;
+// Se dibujan en pequeño y pocas veces por segundo: en equipos sin tarjeta gráfica, animarlas por completo trababa la música.
+var settle, moving, moment = 0, wave = document.createElement('canvas');
+wave.width = 480;
+wave.height = 125;
+$('#waves').appendChild(wave);
+function drawWaves() {
+  if ($('#now').hidden) return;
+  var c = wave.getContext('2d');
+  moment += 1 / 15;
+  c.clearRect(0, 0, 480, 125);
+  c.fillStyle = getComputedStyle(wave).color;
+  for (var i = 0; i < 64; i++) {
+    var speed = Math.PI / (0.35 + (i * 7 % 11) / 20), h = 10 + 115 * (0.5 - 0.5 * Math.cos(moment * speed + i * 5 % 13));
+    c.fillRect(i * 7.5 + 2, (125 - h) / 2, 3.5, h);
+  }
+}
 function waves(on) {
   clearTimeout(settle);
   $('#waves').className = on ? 'on' : '';
-  if (!on) settle = setTimeout(function () { $('#waves').className = 'still'; }, 1000);
+  if (on && !moving) moving = setInterval(drawWaves, 1000 / 15);
+  if (!on) settle = setTimeout(function () { clearInterval(moving); moving = 0; }, 1000);
 }
-for (var w = 0; w < 64; w++) {
-  var wave = document.createElement('i');
-  wave.style.animationDuration = (0.35 + (w * 7 % 11) / 20) + 's';
-  wave.style.animationDelay = -(w * 5 % 13) / 10 + 's';
-  $('#waves').appendChild(wave);
-}
+drawWaves();
 
 // ---------- la barra se esconde sola ----------
 // Tras 5 segundos sin tocar nada baja y solo queda a la vista el progreso.

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Pone una temperatura de mentira para probar el aviso de calor. sonara-calor 82 | sonara-calor no
+case $1 in
+  no) rm -f /run/sonara-calor; echo 'Temperatura real otra vez.' ;;
+  ''|*[!0-9]*) echo 'Uso: sonara-calor 82   (de mentira; con 80 avisa y se apaga en 60 segundos)'; echo '     sonara-calor no   (vuelve a la real)'; exit 1 ;;
+  *) echo "$1"000 > /run/sonara-calor.nuevo; mv /run/sonara-calor.nuevo /run/sonara-calor; echo "Simulando $1 grados." ;;
+esac

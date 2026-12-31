@@ -10,6 +10,7 @@ printf '\e[1;33m
   exit                            volver a Sonara
   journalctl -b -u sonara         mensajes de Sonara
   ip a                            red
+  sonara-calor 82                 probar el aviso de calor (se apaga)
   echo c > /proc/sysrq-trigger    kernel panic (se reinicia solo)
 
 '
