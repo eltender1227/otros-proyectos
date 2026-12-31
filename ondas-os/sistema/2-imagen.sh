@@ -1,6 +1,7 @@
 #!/bin/bash
 # Convierte la base de 1-base.sh en un ISO que arranca e instala. Uso (como root): 2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER
 # YTLOADER: carpeta con el código de YTLoader. Deja CARPETA/Sonara-OS.iso.
+# Con RASPBERRY=1 (y la base de RASPBERRY=1) deja Sonara-Box-Raspberry-Pi-4.img; ELECTRON_LINUX es el de arm64. Sigue en 4-raspberry.sh.
 # Con VIRTUAL=1 deja Sonara-OS-VirtualBox.iso, más liviano: sin los controladores de equipos reales.
 set -euo pipefail
 aqui=$(cd "$(dirname "$0")" && pwd); cd "$1"; electron=$(realpath "$2") ytloader=$(realpath "$3")
@@ -34,6 +35,7 @@ if [ ! -s "$letras/NotoSansCJK-Bold.ttc" ]; then
   rm -rf fuentes
 fi
 [ "$(ls "$letras" | wc -l)" -gt 150 ] && [ -s "$letras/NotoSansCJK-Regular.ttc" ] && [ -s "$letras/NotoSansCJK-Bold.ttc" ]
+if [ -z "${RASPBERRY:-}" ]; then
 # ---------- la lista de drivers de Ubuntu, para que sonara-drivers sepa qué le falta a cada equipo ----------
 pk=$(awk '/^Package:/{p=$2} /^Version:/{print p"="$2}' "$root/var/lib/dpkg/status" | grep -E '^(linux-firmware-|firmware-sof-signed|linux-modules-[0-9])' | grep -Ev 'mellanox|netronome|prestera|qlogic')
 if [ "$pk" != "$(cat drivers.pk 2> /dev/null)" ] || [ ! -s drivers.json.xz ]; then
@@ -42,9 +44,11 @@ if [ "$pk" != "$(cat drivers.pk 2> /dev/null)" ] || [ ! -s drivers.json.xz ]; th
   python3 "$aqui/3-catalogo.py" catalogo drivers.json.xz; rm -rf catalogo; echo "$pk" > drivers.pk
 fi
 mkdir -p "$root/usr/share/sonara"; cp drivers.json.xz "$root/usr/share/sonara/"
+fi
 dentro() { chroot "$root" "$@"; }
 trap 'umount -q "$root"/{sys,proc,dev} 2>/dev/null || true' EXIT
 mount --bind /dev "$root/dev"; mount -t proc proc "$root/proc"; mount -t sysfs sys "$root/sys"
+if [ -z "${RASPBERRY:-}" ]; then
 # controladores de servidores y de equipos que no son PC: no hacen falta para un reproductor
 cd "$root/usr/lib/firmware"
 rm -rf nvidia mellanox qcom qed netronome dpaa2 cxgb4 cxgb3 bnx2x liquidio asihpi phanfw* intel/{ipu,qat,vpu,ice,avs}* amlogic arm meson mediatek/mt8* mediatek/sof* imx nxp ti-connectivity ath11k/{IPQ,QCN,WCN6750}* ath12k/QCN* vxge ql2* qlogic
@@ -60,6 +64,7 @@ for k in "$root"/usr/lib/modules/*/; do ( cd "$k/kernel"
     fs/{ocfs2,gfs2,ceph,btrfs,xfs,jfs,reiserfs,bcachefs,afs,orangefs,f2fs,nilfs2,ubifs,coda,dlm} net/{sctp,tipc,rds,openvswitch,ceph,batman-adv} )
   dentro depmod "$(basename "$k")"
 done
+else . "$aqui/4-raspberry.sh" piezas; fi
 cd "$base"
 dentro id sonara > /dev/null 2>&1 || dentro useradd -m -s /usr/sbin/nologin -G audio,video,input,render sonara
 dentro passwd -l root > /dev/null
@@ -82,6 +87,7 @@ dentro plymouth-set-default-theme sonara 2>/dev/null || dentro update-alternativ
 printf 'MODULES=list\nFSTYPE=ext4\n' > "$root/etc/initramfs-tools/conf.d/sonara"; rm -f "$root/etc/initramfs-tools/conf.d/splash"
 printf '%s\n' ahci ata_piix ata_generic pata_acpi nvme vmd sd_mod usb_storage uas xhci_pci ehci_pci ohci_pci uhci_hcd sdhci_pci sdhci_acpi mmc_block \
   virtio_pci virtio_blk virtio_scsi mptspi ext4 usbhid hid_generic bochs vmwgfx virtio_gpu > "$root/etc/initramfs-tools/modules"
+[ -z "${RASPBERRY:-}" ] || . "$aqui/4-raspberry.sh" encender
 dentro update-initramfs -u
 # lo que ningún programa de aquí usa
 rm -rf "$root"/usr/lib/udev/hwdb.d "$root"/etc/udev/hwdb.d "$root"/usr/libexec/gcc "$root"/usr/share/{poppler,ghostscript,lintian,bug} "$root"/var/lib/dpkg/info "$root"/usr/share/fonts/{X11,type1,opentype} "$root"/usr/share/grub "$root"/usr/share/libwacom
@@ -90,6 +96,7 @@ ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 # la lista de letras ya hecha: si no, se haría en cada arranque del ISO
 dentro fc-cache -sf
 umount "$root"/{sys,proc,dev}
+if [ -n "${RASPBERRY:-}" ]; then trap - EXIT; . "$aqui/4-raspberry.sh" imagen; exit; fi
 
 # ---------- VirtualBox: una copia (enlaces, no ocupa) sin firmware ni controladores de equipos reales ----------
 trap - EXIT

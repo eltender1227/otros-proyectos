@@ -87,9 +87,10 @@ ipcMain.handle('os-install', async (e, id) => {
   return true;
 });
 // ---------- drivers: los busca sonara-drivers, como root ----------
-ipcMain.handle('os-drivers', () => { try { return fs.readFileSync('/run/sonara-drivers/estado', 'utf8').trim(); } catch (e) { return ''; } });
+const DRIVERS = '/usr/share/sonara/drivers.json.xz'; // la Raspberry no trae lista: su imagen ya lleva todo
+ipcMain.handle('os-drivers', () => { if (!fs.existsSync(DRIVERS)) return 'completo'; try { return fs.readFileSync('/run/sonara-drivers/estado', 'utf8').trim(); } catch (e) { return ''; } });
 ipcMain.handle('os-drivers-do', (e, what) => {
-  if (['drivers', 'drivers-saltar'].includes(what)) fs.writeFileSync('/run/sonara/' + what, '');
+  if (['drivers', 'drivers-saltar'].includes(what) && fs.existsSync(DRIVERS)) fs.writeFileSync('/run/sonara/' + what, '');
 });
 ipcMain.handle('os-installing', () => { try { return when() === before ? 'va 0' : fs.readFileSync(LIVE + '/estado', 'utf8').trim(); } catch (e) { return 'va 0'; } });
 

@@ -1,0 +1,18 @@
+﻿SONARA BOX PARA RASPBERRY PI 4 (ARM64)
+Versión de prueba: todavía no se ha probado en una Raspberry de verdad.
+
+EN LA RASPBERRY
+1. Abre Raspberry Pi Imager o balenaEtcher y elige el archivo .img.xz (sin descomprimir).
+   En Raspberry Pi Imager: "Usar imagen personalizada" y, si pregunta por ajustes, "No".
+2. Elige la microSD (8 GB o más). Se borra todo lo que tenga.
+3. Ponla en la Raspberry con el HDMI en el puerto pegado a la corriente, y enciende.
+
+EN TU PC, SIN RASPBERRY
+VirtualBox no abre sistemas ARM en una PC normal; QEMU sí.
+1. Instala QEMU: abre una terminal y escribe
+     winget install SoftwareFreedomConservancy.QEMU
+2. Descomprime el .img.xz (con WinRAR o 7-Zip) en la misma carpeta que "Abrir en la PC.bat".
+3. Abre "Abrir en la PC.bat".
+Va MUY lento y el sonido puede cortarse, porque tu PC imita otro procesador. Sirve para ver que funciona;
+para usarlo en la PC, el ISO x86 va mucho mejor.
+Wi-Fi de práctica: "Sonara de práctica", clave sonara123.

@@ -1,7 +1,7 @@
 # Sonara OS
 
 Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.6, para PC de 64 bits (BIOS o UEFI, también con
-arranque seguro). **La versión para Raspberry Pi todavía no existe.**
+arranque seguro) y Raspberry Pi 4. **Falta probarla en una Raspberry de verdad**; en QEMU arranca.
 
 - El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
 - **Drivers**: al instalar mira qué piezas tiene el equipo y baja de Ubuntu lo que falte (video, sonido, red, Bluetooth), revisando la
@@ -35,12 +35,27 @@ arranque seguro). **La versión para Raspberry Pi todavía no existe.**
 Máquina nueva, tipo Linux / Ubuntu (64-bit), 2048 MB de memoria o más, 2 procesadores y un disco de 10 GB, con el ISO puesto y
 **sin instalación desatendida**. Dentro de una máquina virtual aparece un Wi-Fi de mentira, **Sonara de práctica** (clave `sonara123`).
 
+## Raspberry Pi 4 (ARM64)
+
+`Sonara-Box-Raspberry-Pi-4.img` se graba en una microSD de 8 GB o más y arranca directo, sin instalar; la primera vez ocupa toda la
+tarjeta. La misma imagen se abre en una PC con QEMU (`raspberry/`), muy lento porque imita otro procesador. No busca drivers: ya los lleva.
+
+Comprobado en QEMU: en la máquina `virt` abre Sonara y suena música; en `raspi4b` arranca desde la microSD y levanta los servicios.
+Sin comprobar, porque QEMU no lo imita: pantalla, sonido por HDMI, Wi-Fi y Bluetooth de la placa.
+
 ## Construir (Linux, como root)
 
 ```
 ./1-base.sh CARPETA                                  # baja Ubuntu mínimo
 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER        # Sonara-OS.iso
 VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER   # Sonara-OS-VirtualBox.iso, con los drivers justos
+```
+
+Para la Raspberry, con Electron de linux-arm64 (en una PC hace falta `qemu-user-static`):
+
+```
+RASPBERRY=1 ./1-base.sh CARPETA_PI
+RASPBERRY=1 ./2-imagen.sh CARPETA_PI ELECTRON_ARM64 YTLOADER   # Sonara-Box-Raspberry-Pi-4.img
 ```
 
 `3-catalogo.py` lo llama `2-imagen.sh`: hace la lista de qué driver usa cada pieza y en qué paquete de Ubuntu viene.
@@ -50,5 +65,5 @@ VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER   # Sonara-OS-VirtualBox
 ## Falta
 
 - Actualizaciones: por ahora hay que instalar de nuevo, y eso borra el disco.
-- Bluetooth, DVD y canales del prototipo.
-- Imagen para Raspberry Pi 4.
+- DVD y canales del prototipo.
+- Probar la imagen en una Raspberry Pi 4 de verdad.

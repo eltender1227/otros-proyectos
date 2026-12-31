@@ -1,6 +1,7 @@
 [Unit]
 Description=Busca los drivers que le falten a este equipo
 ConditionPathExists=!/run/sonara-iso/base
+ConditionPathExists=/usr/share/sonara/drivers.json.xz
 After=sonara.service NetworkManager.service
 
 [Service]

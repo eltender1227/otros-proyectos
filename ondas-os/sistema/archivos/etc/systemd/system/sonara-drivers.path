@@ -1,5 +1,6 @@
 [Unit]
 ConditionPathExists=!/run/sonara-iso/base
+ConditionPathExists=/usr/share/sonara/drivers.json.xz
 
 [Path]
 PathExists=/run/sonara/drivers
