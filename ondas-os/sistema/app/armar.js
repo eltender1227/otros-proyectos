@@ -31,7 +31,7 @@ change(path.join(out, 'ui', 'index.html'), [
 change(path.join(out, 'ui', 'app.js'), [
   ['Ponlos en tus carpetas Música o Videos, o toca «Elegir carpeta».', 'Conecta una memoria USB, tráelos con «Del celular» o bájalos con YTLoader.'],
   ['VIDEO = /\\.(mp4|', 'VIDEO = /\\.(camrec|mp4|'],
-  ["(tab === 'v' ? 'Video' : 'Música')", "(/\\.camrec$/i.test(t.uri) ? 'Grabación de Camtasia' : tab === 'v' ? 'Video' : 'Música')"],
+  ["(t.kind === 'v' ? 'Video' : 'Música')", "(/\\.camrec$/i.test(t.uri) ? 'Grabación de Camtasia' : t.kind === 'v' ? 'Video' : 'Música')"],
   ['  player.src = t.uri;\n  start();', '  if (!playCamrec(t)) { player.src = t.uri; start(); }']
 ]);
 change(path.join(out, 'main.js'), [

@@ -126,11 +126,15 @@ function extractAll(row) {
 
 // ---------- teclado y teclas multimedia ----------
 document.addEventListener('keydown', function (e) {
-  if (e.keyCode !== 32 || index < 0) return;
+  if (e.ctrlKey && e.keyCode === 70 && document.querySelector('#now').hidden) { // Ctrl+F: buscar
+    e.preventDefault();
+    return document.querySelector('[data-tab="s"]').click();
+  }
+  if (e.keyCode !== 32 || index < 0 || e.target.id === 'query') return;
   e.preventDefault(); // espacio: pausa, sin pulsar el botón enfocado
   if (!e.repeat) toggle();
 }, true);
-document.addEventListener('keyup', function (e) { if (e.keyCode === 32) e.preventDefault(); }, true);
+document.addEventListener('keyup', function (e) { if (e.keyCode === 32 && e.target.id !== 'query') e.preventDefault(); }, true);
 if (navigator.mediaSession) {
   navigator.mediaSession.setActionHandler('nexttrack', function () { if (index >= 0) play(index + 1); });
   navigator.mediaSession.setActionHandler('previoustrack', function () { if (index >= 0) play(index - 1); });

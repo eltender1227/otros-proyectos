@@ -398,7 +398,7 @@ var playCamrec; // la llama app.js al poner un video
   var held = 0, counting, warn = document.querySelector('#aviso');
   function release() { held = 0; clearInterval(counting); warn.className = ''; }
   window.addEventListener('keydown', function (e) {
-    if ((e.key !== 'r' && e.key !== 'R') || e.ctrlKey || e.altKey || held || step === 'clave' || step === 'instalando' || step === 'panico') return;
+    if ((e.key !== 'r' && e.key !== 'R') || e.ctrlKey || e.altKey || held || e.target.id === 'query' || step === 'clave' || step === 'instalando' || step === 'panico') return;
     held = Date.now();
     counting = setInterval(function () {
       var left = 4 - (Date.now() - held) / 1000;
@@ -481,7 +481,7 @@ var playCamrec; // la llama app.js al poner un video
   }
   if (localStorage.volume) player.volume = localStorage.volume / 10;
   document.addEventListener('keydown', function (e) {
-    if (step) return;
+    if (step || e.target.id === 'query') return;
     if (e.key === 'AudioVolumeUp' || e.key === '+') volume(1);
     if (e.key === 'AudioVolumeDown' || e.key === '-') volume(-1);
   });

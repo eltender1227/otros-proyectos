@@ -6,6 +6,7 @@ header { padding: 0 40px; }
 header button { padding: 12px 20px; margin-right: 4px; }
 main, #settings { overflow-y: auto; }
 ::-webkit-scrollbar { width: 14px; }
+#letters { right: 20px; }
 ::-webkit-scrollbar-thumb { background: #2a2f3b; border-radius: 7px; }
 html.quiet { cursor: none; }
 #settings h2 + p { margin-bottom: 30px; }
@@ -13,7 +14,7 @@ html.quiet { cursor: none; }
 #folders div { margin: 12px 0; }
 #folders span { margin-right: 24px; }
 .slot { float: left; width: 280px; height: 440px; margin: 0 12px 12px 0; }
-.slot .card { float: none; margin: 0; height: 366px; }
+.slot .card { float: none; margin: 0; height: 380px; }
 .get { width: 248px; margin: 0 12px; padding: 8px; background: #171a22; font-size: 24px; }
 .get:disabled { color: #8d93a3; background: transparent; cursor: default; }
 #extracted { margin: 0 0 0 16px; color: #ffb547; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

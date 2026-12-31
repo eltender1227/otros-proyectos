@@ -38,11 +38,40 @@ function scan() {
   }, function (e) { show('No pude leer el almacenamiento: ' + e.message); });
 }
 function finish() {
-  all.sort(function (a, b) { return a.title.localeCompare(b.title); });
+  all.sort(byLetter);
   if (tab !== 'c') show(); // lo del celular no cambia
 }
 
 // ---------- biblioteca ----------
+var ABC = '#ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
+// La letra bajo la que va un título: «¿Quién?» va en la Q, «Él» en la E y lo que no empieza por letra en #
+function letter(title) {
+  var s = title.replace(/^[\s¿¡"'«“‘(\[.\-_]+/, '');
+  if (s.normalize) s = s.normalize('NFC');
+  var c = s.charAt(0).toUpperCase();
+  if (c !== 'Ñ') c = plain(c).charAt(0).toUpperCase();
+  return c && ABC.indexOf(c) >= 0 ? c : '#';
+}
+function byLetter(a, b) {
+  [a, b].forEach(function (t) { if (!t.letter) t.letter = letter(t.title); });
+  return ABC.indexOf(a.letter) - ABC.indexOf(b.letter) || a.title.localeCompare(b.title, 'es', { numeric: true });
+}
+// Barra de la derecha: solo se pueden elegir las letras que tienen algo
+function letterBar(found) {
+  var bar = $('#letters');
+  bar.textContent = '';
+  if (found) ABC.split('').forEach(function (c) {
+    var has = found.indexOf(c) >= 0, b = document.createElement(has ? 'button' : 'span');
+    b.textContent = c;
+    if (has) b.setAttribute('data-letter', c);
+    bar.appendChild(b);
+  });
+}
+function jump(c) {
+  var h = $('[data-group="' + c + '"]');
+  $('#library').scrollTop = h.offsetTop - $('#library').offsetTop;
+  h.nextElementSibling.focus({ preventScroll: true });
+}
 var ICONS = { play: 'M8 5v14l11-7z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z', note: 'M12 3v10.6a4 4 0 1 0 2 3.4V7h4V3z' };
 function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
 // Pone la carátula cuando se termina de leer; mientras, o si no trae, queda el color
@@ -74,14 +103,24 @@ function show(message) {
   var box = $('#library');
   box.textContent = '';
   if (seen) seen.disconnect();
+  box.className = tab === 's' ? 'searching' : ''; // el CSS muestra el cuadro de búsqueda
   if (tab === 'c') connected(box);
-  list = tab === 'c' ? remote : tab !== 'p' ? all.filter(function (t) { return t.kind === tab; })
+  list = tab === 's' ? find($('#query').value) : tab === 'c' ? remote : tab !== 'p' ? all.filter(function (t) { return t.kind === tab; })
     : saved().map(function (uri) { return all.filter(function (t) { return t.uri === uri; })[0]; }).filter(Boolean);
+  var groups = [], grouped = tab === 'm' || tab === 'v' || tab === 'c';
   if (message || !list.length) {
     var p = document.createElement('p');
-    p.textContent = message || (tab === 'c' ? 'No hay canciones. En el celular, deja de compartir, marca las carpetas y comparte otra vez.' : tab === 'p' ? 'Tu playlist está vacía. Pon una canción y toca el botón de añadir.' : 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Buscar de nuevo».');
+    p.textContent = message || (tab === 's' ? ($('#query').value.trim() ? 'No encontré «' + $('#query').value.trim() + '».' : 'Escribe para buscar en tu música y tus videos.') : tab === 'c' ? 'No hay canciones. En el celular, deja de compartir, marca las carpetas y comparte otra vez.' : tab === 'p' ? 'Tu playlist está vacía. Pon una canción y toca el botón de añadir.' : 'No hay ' + (tab === 'm' ? 'música' : 'videos') + '. Conecta una memoria USB y elige «Actualizar».');
     box.appendChild(p);
   } else list.forEach(function (t, i) {
+    var c = grouped && (t.letter || letter(t.title));
+    if (c && groups.indexOf(c) < 0) {
+      groups.push(c);
+      var h = document.createElement('h2');
+      h.setAttribute('data-group', c);
+      h.textContent = c;
+      box.appendChild(h);
+    }
     var b = document.createElement('button');
     b.className = 'card';
     b.setAttribute('data-play', i);
@@ -89,17 +128,55 @@ function show(message) {
     paint(b.children[0], t);
     b.children[0].track = t;
     b.children[1].textContent = t.title;
-    b.children[2].textContent = t.artist || (tab === 'v' ? 'Video' : 'Música');
+    b.children[2].textContent = t.artist || (t.kind === 'v' ? 'Video' : 'Música');
     box.appendChild(b);
     if (t.remote && window.extractButton) extractButton(b, t);
     if (seen) seen.observe(b.children[0]); else dress(b.children[0], t);
   });
+  letterBar(groups.length ? groups : null);
   [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
     b.className = b.getAttribute('data-tab') === tab ? 'on' : '';
   });
   $('[data-do="phone"]').className = tab === 'c' ? 'on' : '';
 }
-function focusTab() { $(tab === 'c' ? '[data-do="phone"]' : '[data-tab="' + tab + '"]').focus(); }
+// ---------- buscador ----------
+// Sin mayúsculas ni acentos: «cancion» encuentra «Canción»
+function plain(s) {
+  s = String(s || '').toLowerCase();
+  return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s;
+}
+// Busca en lo de aquí y en lo del celular; tienen que estar todas las palabras
+function find(text) {
+  var words = plain(text).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  var first = [], rest = [];
+  all.concat(remote).forEach(function (t) {
+    var title = plain(t.title), where = title + ' ' + plain(t.artist);
+    if (!words.every(function (w) { return where.indexOf(w) >= 0; })) return;
+    (title.indexOf(words[0]) === 0 ? first : rest).push(t);
+  });
+  return first.concat(rest).slice(0, 100); // más no caben en pantalla y harían lenta la tele
+}
+function firstResult() {
+  var card = $('#library .card');
+  if (card) card.focus();
+}
+$('#query').addEventListener('input', function () { $('#library').scrollTop = 0; show(); });
+$('#query').addEventListener('keydown', function (e) {
+  var k = e.keyCode;
+  if (k === 13 || k === 65376) { e.preventDefault(); this.blur(); firstResult(); } // OK o «Listo» del teclado de la tele
+  else if (k === 65385) this.blur();
+  else if (k === 27 || k === 10009) $('[data-tab="s"]').focus();
+  else if (k === 38 || k === 40) return; // arriba y abajo salen del cuadro
+  e.stopPropagation(); // lo demás es texto, no órdenes para el reproductor
+});
+function focusTab() {
+  if (document.activeElement === $('#query')) return; // no quitarle el teclado a quien escribe
+  // al volver de un resultado, sigue en ese resultado
+  var at = tab === 's' ? list.indexOf(queue[index]) : -1;
+  if (at >= 0) return $('[data-play="' + at + '"]').focus();
+  $(tab === 'c' ? '[data-do="phone"]' : '[data-tab="' + tab + '"]').focus();
+}
 
 // ---------- música del celular ----------
 // Tiene su propia lista (tab 'c'): no se mezcla con la música de aquí
@@ -145,7 +222,7 @@ function connect() {
     remoteList = base + 'list.json';
     remote = JSON.parse(body).map(function (s, i) {
       return { kind: 'm', remote: true, title: s.title, artist: s.artist, name: s.file, uri: base + 'audio/' + i, lrc: base + 'lrc/' + i };
-    });
+    }).sort(byLetter);
     try { localStorage.ip = typed.ip; } catch (e) { /* sin almacenamiento: se escribe otra vez */ }
     misses = 0;
     tab = 'c';
@@ -391,7 +468,14 @@ document.addEventListener('click', function (e) {
   if (!b) return;
   var d = b.getAttribute('data-do'), t = b.getAttribute('data-tab'), p = b.getAttribute('data-play');
   var f = b.getAttribute('data-field'), k = b.getAttribute('data-key');
-  if (t) { tab = t; phone(false); show(); }
+  if (t) {
+    tab = t;
+    phone(false);
+    show();
+    if (t === 's') { $('#query').focus(); $('#query').select(); }
+  }
+  else if (b.hasAttribute('data-letter')) jump(b.getAttribute('data-letter'));
+  else if (d === 'clear') { $('#query').value = ''; show(); $('#query').focus(); }
   else if (d === 'phone') {
     if (remoteList) { tab = 'c'; phone(false); show(); } else phone(true);
   }
@@ -426,7 +510,7 @@ document.addEventListener('click', function (e) {
   }
 });
 function visible() {
-  return [].filter.call(document.querySelectorAll('button'), function (b) { return b.getClientRects().length; });
+  return [].filter.call(document.querySelectorAll('button, #query'), function (b) { return b.getClientRects().length; });
 }
 function move(dx, dy) {
   var from = document.activeElement, buttons = visible(), best = null, score = Infinity;
@@ -437,6 +521,7 @@ function move(dx, dy) {
     var r = b.getBoundingClientRect();
     var x = r.left + r.width / 2 - a.left - a.width / 2, y = r.top + r.height / 2 - a.top - a.height / 2;
     var ahead = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx);
+    if (b.id === 'query' && dy) side = 0; // es ancho: se llega desde cualquier columna
     if (ahead > 1 && ahead + side * 3 < score) { score = ahead + side * 3; best = b; }
   });
   if (best) { best.focus(); if (best.className === 'card') best.scrollIntoView(false); }

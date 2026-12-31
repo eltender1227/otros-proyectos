@@ -20,13 +20,13 @@ fs.writeFileSync(path.join(ui, 'index.html'), swap(fs.readFileSync(path.join(fro
   ['<title>Sonara TV', '<title>Sonara'],
   ['</svg> Sonara TV</span>', '</svg> Sonara</span>'],
   ['href="style.css">', 'href="style.css">\n<link rel="stylesheet" href="pc.css">'],
-  [' Buscar de nuevo</button>', ' Actualizar</button><button data-pc="add">' + folder + ' Elegir carpeta</button>'],
+  [' Actualizar</button>', ' Actualizar</button><button data-pc="add">' + folder + ' Elegir carpeta</button>'],
   ['<p id="syncline"></p>', '<p id="syncline"></p>\n  <h2>Carpetas</h2>\n  <p>Siempre se buscan canciones y videos en tus carpetas Música y Videos. Aquí puedes añadir otras.</p>\n'
     + '  <div id="folders"></div>\n  <button data-pc="add">Elegir carpeta</button>'],
   ['<script src="app.js">', '<script src="pc.js"></script>\n<script src="app.js">']
 ]));
 fs.writeFileSync(path.join(ui, 'app.js'), swap(fs.readFileSync(path.join(from, 'app.js'), 'utf8'), [
-  ['Conecta una memoria USB y elige «Buscar de nuevo».', 'Ponlos en tus carpetas Música o Videos, o toca «Elegir carpeta».']
+  ['Conecta una memoria USB y elige «Actualizar».', 'Ponlos en tus carpetas Música o Videos, o toca «Elegir carpeta».']
 ]));
 
 if (process.argv.includes('--win')) import('@electron/packager').then(({ packager }) => packager({

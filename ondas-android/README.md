@@ -3,6 +3,8 @@
 Versión de prueba (0.6). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
+- La **lupa** busca canciones y videos por título o artista, sin importar acentos ni mayúsculas.
+- Música y videos van agrupados por letra, con una barra A-Z a la derecha para saltar.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
 - En Android TV se llama **Sonara TV**: aparece en la pantalla de inicio y se maneja con el control remoto.
 
