@@ -16,7 +16,7 @@ var playCamrec; // la llama app.js al poner un video
       heat.innerHTML = '<header>Sonara Box</header><h1>SOBRECALENTAMIENTO</h1>'
         + '<p>Sonara Box ha detectado 80 grados Celsius o más.</p>'
         + '<p>El dispositivo se apagará en <b></b> para protegerse.</p>'
-        + '<p>Revise que el dispositivo no esté en un lugar poco fresco: atrás del televisor, con almohadas, etc.</p><footer></footer>';
+        + '<p>Revise que el dispositivo no esté en un lugar caliente: atrás del televisor, con almohadas, etc.</p><footer></footer>';
       body.appendChild(heat);
       if (document.activeElement) document.activeElement.blur();
     }
