@@ -30,6 +30,7 @@
         <service android:name=".PlayerService" android:foregroundServiceType="mediaPlayback" android:exported="false" />
         <activity android:name=".ShareActivity" />
         <activity android:name=".SettingsActivity" />
+        <activity android:name=".EqualizerActivity" />
         <service android:name=".ShareService" android:foregroundServiceType="dataSync" android:exported="false" />
     </application>
 </manifest>

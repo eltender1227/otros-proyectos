@@ -1,12 +1,16 @@
 # Sonara TV para Tizen (teles Samsung)
 
-Versión de prueba 0.23. **No se ha probado en una tele.**
+Versión de prueba 0.24. **No se ha probado en una tele.**
 
 Reproduce la música y los videos de una memoria USB, con el control remoto y la letra en pantalla
 (archivo `.lrc` junto a la canción, o la incrustada en MP3 y M4A como la guarda YTLoader).
 Muestra la carátula incrustada en MP3, M4A y FLAC; si la canción no trae, queda un color.
 
 Todo va agrupado por letra, con una barra A-Z a la derecha para saltar. La **lupa** busca por título o artista, sin importar acentos ni mayúsculas, en la memoria USB y en lo del celular.
+
+## Ecualizador
+
+En **Configuración** o en el botón de la barra: cinco bandas, siete ajustes listos y **sonido envolvente**, que abre el estéreo (en canciones en mono no cambia nada; no es Dolby Atmos). Si la tele deja sin sonido lo ecualizado, la app lo nota a los pocos segundos, lo apaga y se abre de nuevo.
 
 ## Música del celular
 

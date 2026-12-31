@@ -37,9 +37,15 @@ public class VideoActivity extends Activity {
         extra.addView(again);
         root.addView(extra, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         video.setOnCompletionListener(p -> { if (repeat) video.start(); });
+        Eq.attach(this, video.getAudioSessionId());
         video.setVideoURI(getIntent().getData());
         video.requestFocus();
         video.start();
+    }
+
+    @Override protected void onDestroy() {
+        Eq.detach(video.getAudioSessionId());
+        super.onDestroy();
     }
 
     @Override protected void onPause() {

@@ -337,6 +337,7 @@ var playCamrec; // la llama app.js al poner un video
     });
   }
   function soundPage() {
+    row('Ecualizador', Eq.on() ? 'Encendido' : 'Apagado', function () { shut(); equalizer(true); });
     var b = row('Volumen', level() + ' de 10 · cambia con ← →', null, '', function (by) { volume(by); b.say(level() + ' de 10 · cambia con ← →'); });
   }
   function wordsPage() {

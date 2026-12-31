@@ -317,6 +317,57 @@ function settings(yes) {
   $(yes ? '[data-do="sooner"]' : '[data-do="settings"]').focus();
 }
 
+// ---------- ecualizador ----------
+var eqFrom;
+function equalizer(yes) {
+  if (yes) eqFrom = document.activeElement;
+  $('#equalizer').hidden = !yes;
+  wake();
+  if (!yes) { if (eqFrom && document.body.contains(eqFrom)) eqFrom.focus(); return; }
+  showEq();
+  $('#eqpower').focus();
+}
+function showEq() {
+  var on = Eq.on(), gains = Eq.gains();
+  [].forEach.call(document.querySelectorAll('[data-preset]'), function (b, i) {
+    b.className = on && Eq.PRESETS[i][1].join() === gains.join() ? 'on' : '';
+  });
+  [].forEach.call(document.querySelectorAll('.band'), function (b, i) {
+    var g = gains[i], bar = b.querySelector('i');
+    bar.style.height = Math.abs(g) / 12 * 50 + '%';
+    bar.style.bottom = g < 0 ? 50 + g / 12 * 50 + '%' : '50%';
+    b.querySelector('b').textContent = (g > 0 ? '+' : '') + g + ' dB';
+  });
+  $('#bands').className = on ? '' : 'dim';
+  $('#eqpower').textContent = on ? 'Apagar' : 'Encender';
+  $('#eqpower').className = on ? 'on' : '';
+  $('#eqwide').textContent = 'Sonido envolvente: ' + (Eq.wide() ? 'sí' : 'no');
+  $('#eqwide').className = Eq.wide() ? 'on' : '';
+  $('#eqbutton').className = on || Eq.wide() ? 'on' : '';
+  $('#eqnote').textContent = localStorage.eqFailed ? 'Este equipo se quedó sin sonido al usarlo, así que se apagó.' : 'Vale para toda la música y los videos.';
+}
+function changeEq(on, gains) {
+  try { localStorage.removeItem('eqFailed'); } catch (e) { /* igual */ }
+  Eq.set(player, on, gains);
+  showEq();
+}
+Eq.PRESETS.forEach(function (p, i) {
+  var b = document.createElement('button');
+  b.textContent = p[0];
+  b.setAttribute('data-preset', i);
+  $('#presets').appendChild(b);
+});
+Eq.BANDS.forEach(function (band, i) {
+  var d = document.createElement('div');
+  d.className = 'band';
+  d.innerHTML = '<button data-band="' + i + '" data-step="2" aria-label="Subir ' + band[0] + '">+</button><div class="level"><i></i></div>'
+    + '<button data-band="' + i + '" data-step="-2" aria-label="Bajar ' + band[0] + '">−</button><b></b><small>' + band[0] + '</small>';
+  $('#bands').appendChild(d);
+});
+$('#equalizer').addEventListener('click', function (e) { if (e.target === this) equalizer(false); });
+setInterval(function () { Eq.watch(player); }, 1000);
+showEq();
+
 // ---------- playlist ----------
 var LIST_ADD = 'M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM17 13h2v3h3v2h-3v3h-2v-3h-3v-2h3z', LIST_DONE = 'M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM13 17l2-2 2 2 4-4 2 2-6 6z';
 function saved() {
@@ -375,6 +426,7 @@ function open(yes) {
   if (yes) draw(line);
 }
 function start() {
+  Eq.apply(player);
   var p = player.play();
   if (p) p.catch(function () { /* el fallo se muestra en player.onerror */ });
 }
@@ -451,7 +503,7 @@ var idle;
 function wake() {
   document.documentElement.className = '';
   clearTimeout(idle);
-  idle = setTimeout(function () { if (!$('#now').hidden) document.documentElement.className = 'quiet'; }, 5000);
+  idle = setTimeout(function () { if (!$('#now').hidden && $('#equalizer').hidden) document.documentElement.className = 'quiet'; }, 5000);
 }
 // escondida, la primera flecha u OK solo la trae de vuelta
 document.addEventListener('keydown', function (e) {
@@ -468,7 +520,21 @@ document.addEventListener('click', function (e) {
   if (!b) return;
   var d = b.getAttribute('data-do'), t = b.getAttribute('data-tab'), p = b.getAttribute('data-play');
   var f = b.getAttribute('data-field'), k = b.getAttribute('data-key');
-  if (t) {
+  if (d === 'eq') equalizer(true);
+  else if (b.hasAttribute('data-preset')) changeEq(true, Eq.PRESETS[b.getAttribute('data-preset')][1].slice());
+  else if (b.hasAttribute('data-band')) {
+    var g = Eq.gains().slice();
+    g[b.getAttribute('data-band')] += +b.getAttribute('data-step');
+    changeEq(true, g);
+  }
+  else if (b.getAttribute('data-eq') === 'power') changeEq(!Eq.on(), Eq.gains());
+  else if (b.getAttribute('data-eq') === 'wide') {
+    try { localStorage.removeItem('eqFailed'); } catch (err) { /* igual */ }
+    Eq.setWide(player, !Eq.wide());
+    showEq();
+  }
+  else if (b.getAttribute('data-eq') === 'close') equalizer(false);
+  else if (t) {
     tab = t;
     phone(false);
     show();
@@ -510,7 +576,8 @@ document.addEventListener('click', function (e) {
   }
 });
 function visible() {
-  return [].filter.call(document.querySelectorAll('button, #query'), function (b) { return b.getClientRects().length; });
+  // con el ecualizador abierto, las flechas no salen de él
+  return [].filter.call(document.querySelectorAll($('#equalizer').hidden ? 'button, #query' : '#equalizer button'), function (b) { return b.getClientRects().length; });
 }
 function move(dx, dy) {
   var from = document.activeElement, buttons = visible(), best = null, score = Infinity;
@@ -533,7 +600,8 @@ document.addEventListener('keydown', function (e) {
   else if ((k === 37 || k === 39) && document.activeElement.getAttribute('data-do') === 'bar') { e.preventDefault(); seek(k === 37 ? -15 : 15); }
   else if (KEYS[k]) { e.preventDefault(); move(KEYS[k][0], KEYS[k][1]); }
   else if (k === 10009 || k === 27) { // Atrás
-    if (!$('#now').hidden) open(false);
+    if (!$('#equalizer').hidden) equalizer(false);
+    else if (!$('#now').hidden) open(false);
     else if (!$('#phone').hidden) phone(false);
     else if (!$('#settings').hidden) settings(false);
     else if (window.tizen) tizen.application.getCurrentApplication().exit();

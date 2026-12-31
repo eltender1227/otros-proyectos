@@ -66,7 +66,8 @@ function open() {
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', e => e.preventDefault());
+  // solo puede volver a abrirse a sí misma (lo usa el ecualizador)
+  win.webContents.on('will-navigate', e => { if (e.url !== win.webContents.getURL()) e.preventDefault(); });
   win.webContents.on('before-input-event', (e, key) => {
     if (key.type === 'keyDown' && key.key === 'F11' && !system.fixed) win.setFullScreen(!win.isFullScreen());
   });

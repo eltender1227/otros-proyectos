@@ -2,6 +2,7 @@ package app.ondas;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
@@ -12,7 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Configuración. Por ahora: adelantar o atrasar la letra de todas las canciones. */
+/** Configuración: el ecualizador, y adelantar o atrasar la letra de todas las canciones. */
 public class SettingsActivity extends Activity {
     private static final int STEP = 250;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -42,6 +43,11 @@ public class SettingsActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
+        Button eq = Ui.withIcon(Ui.button(this, "Ecualizador", v -> startActivity(new Intent(this, EqualizerActivity.class))), R.drawable.ic_eq);
+        eq.setBackground(Ui.focusable(this, Ui.PANEL));
+        LinearLayout.LayoutParams above = new LinearLayout.LayoutParams(-2, -2);
+        above.topMargin = Ui.dp(this, 20);
+        box.addView(eq, above);
         TextView title = Ui.bold(Ui.text(this, 20, Ui.TEXT));
         title.setText("Sincronizar la letra");
         title.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 8));
@@ -73,7 +79,7 @@ public class SettingsActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         showValue();
-        sooner.requestFocus();
+        eq.requestFocus();
     }
 
     /** Un cambio de 0 vuelve al punto de partida. */

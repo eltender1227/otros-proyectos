@@ -60,9 +60,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private void load() {
         Track t = track();
         if (t == null) { stopSelf(); return; }
-        if (player != null) player.release();
-        prepared = false;
+        close();
         player = new MediaPlayer();
+        Eq.attach(this, player.getAudioSessionId());
         player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
         player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
@@ -75,6 +75,14 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         } catch (IOException | RuntimeException e) {
             failed();
         }
+    }
+
+    private void close() {
+        prepared = false;
+        if (player == null) return;
+        Eq.detach(player.getAudioSessionId());
+        player.release();
+        player = null;
     }
 
     private void failed() {
@@ -146,8 +154,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     @Override public void onDestroy() {
-        if (player != null) player.release();
-        prepared = false;
+        close();
         session.release();
         ((AudioManager) getSystemService(AUDIO_SERVICE)).abandonAudioFocus(this);
         current = null;

@@ -1,5 +1,6 @@
 package app.ondas;
 
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -145,6 +146,7 @@ public class NowPlayingActivity extends Activity {
             int songs = PlayerService.queue.size();
             if (service() != null && songs > 1) service().skip(1 + (int) (Math.random() * (songs - 1)));
         }));
+        controls.addView(Ui.iconButton(this, R.drawable.ic_eq, "Ecualizador", v -> startActivity(new Intent(this, EqualizerActivity.class))));
         textButton = Ui.iconButton(this, R.drawable.ic_lyrics, "Ocultar la letra", v -> {
             prefs().edit().putBoolean("lyrics", !wantsLyrics()).apply();
             showLyrics();
