@@ -13,8 +13,8 @@ arranque seguro). **La versión para Raspberry Pi todavía no existe.**
   manda en el equipo. Se cierra con `exit`. Sonara y YTLoader corren con un usuario normal.
 - Mantener **R** cuatro segundos provoca un kernel panic de verdad. El equipo se reinicia solo y al encender cuenta qué falló.
   Desde el ISO sin instalar también se reinicia, pero no recuerda nada.
-- En la Raspberry, si el procesador pasa cinco segundos seguidos a 80 °C o más sale **SOBRECALENTAMIENTO**, con una cuenta de 60 segundos, y el
-  equipo se apaga. En una PC no se activa: ahí esa temperatura es normal al trabajar.
+- En la Raspberry, si el procesador pasa cinco segundos seguidos a 80 °C o más sale **SOBRECALENTAMIENTO**, con una cuenta de 60 segundos y un pitido de 1 bit, y el
+  equipo se apaga. A 90 °C o más se corta en el acto, sin guardar nada. En una PC no se activa: ahí esa temperatura es normal al trabajar.
 
 ## Probar en VirtualBox
 

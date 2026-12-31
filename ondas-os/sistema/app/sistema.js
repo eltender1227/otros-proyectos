@@ -108,7 +108,7 @@ ipcMain.handle('os-camrec', async (e, url) => {
 // ---------- sobrecalentamiento ----------
 // Solo mira el sensor de la Raspberry (cpu-thermal): en una PC, pasar de 80 grados trabajando es normal.
 // La cuenta la lleva este proceso, así se apaga aunque la pantalla se haya trabado.
-const HOT = 80, WAIT = 60, THERMAL = process.env.SONARA_THERMAL || '/sys/class/thermal';
+const HOT = 80, DANGER = 90, WAIT = 60, THERMAL = process.env.SONARA_THERMAL || '/sys/class/thermal';
 function sensor() {
   try {
     for (const z of fs.readdirSync(THERMAL)) {
@@ -121,10 +121,13 @@ function sensor() {
 function watchHeat(win) {
   const file = sensor();
   if (!file) return;
-  let hot = 0, end = 0, off = false;
+  let hot = 0, danger = 0, end = 0, off = false;
   const degrees = () => { try { return Number(fs.readFileSync(file, 'utf8')) / 1000; } catch (e) { return 0; } };
   setInterval(() => {
     const now = degrees();
+    // a 90 no se espera ni se guarda nada: corte inmediato (dos lecturas, por si el sensor falla una vez)
+    danger = now >= DANGER ? danger + 1 : 0;
+    if (danger >= 2) { fs.writeFileSync('/run/sonara/corte', ''); return; }
     if (!end) {
       hot = now >= HOT ? hot + 1 : 0;
       if (hot < 5) return; // cinco segundos seguidos: un pico suelto no cuenta

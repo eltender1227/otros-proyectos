@@ -1,0 +1,5 @@
+[Path]
+PathExists=/run/sonara/corte
+
+[Install]
+WantedBy=multi-user.target

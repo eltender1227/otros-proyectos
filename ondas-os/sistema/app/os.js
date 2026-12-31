@@ -7,7 +7,23 @@ var playCamrec; // la llama app.js al poner un video
   var step = '', chosen = null, key = '', shown = false, upper = false, symbols = false, busy = false, first = false, live = false, timer;
 
   // ---------- sobrecalentamiento: tapa todo hasta que se apaga ----------
-  var heat = null;
+  var heat = null, sound, beep;
+  // Pitido de 1 bit: una onda triangular de 432 Hz de la que solo queda si va arriba o abajo. Al 40 %, en los dos canales.
+  function alarm() {
+    if (!sound) {
+      sound = new AudioContext();
+      beep = sound.createBuffer(1, sound.sampleRate / 2, sound.sampleRate);
+      var out = beep.getChannelData(0);
+      for (var i = 0; i < out.length; i++) {
+        var t = i * 432 / sound.sampleRate % 1, triangle = t < 0.5 ? 1 - 4 * Math.abs(t - 0.25) : 4 * Math.abs(t - 0.75) - 1;
+        out[i] = triangle >= 0 ? 0.4 : -0.4;
+      }
+    }
+    var s = sound.createBufferSource();
+    s.buffer = beep;
+    s.connect(sound.destination);
+    s.start();
+  }
   window.addEventListener('keydown', function (e) { if (heat) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   sonaraOS.onHeat(function (left, degrees) {
     if (!heat) {
@@ -23,6 +39,7 @@ var playCamrec; // la llama app.js al poner un video
       if (document.activeElement) document.activeElement.blur();
     }
     player.pause(); // reproducir calienta más
+    if (left) alarm(); // medio segundo de cada segundo
     heat.querySelector('b').textContent = left + (left === 1 ? ' segundo' : ' segundos');
     heat.querySelector('footer').textContent = left ? 'Temperatura del procesador: ' + degrees + ' °C' : 'Apagando…';
   });

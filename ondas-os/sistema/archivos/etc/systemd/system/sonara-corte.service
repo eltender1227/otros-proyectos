@@ -1,0 +1,6 @@
+[Unit]
+Description=Corte inmediato por calor (90 grados): no cierra programas ni guarda nada
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo o > /proc/sysrq-trigger'
