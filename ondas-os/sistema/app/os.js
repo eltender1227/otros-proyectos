@@ -6,6 +6,25 @@ var playCamrec; // la llama app.js al poner un video
   var PRACTICE = 'Sonara de práctica';
   var step = '', chosen = null, key = '', shown = false, upper = false, symbols = false, busy = false, first = false, live = false, timer;
 
+  // ---------- sobrecalentamiento: tapa todo hasta que se apaga ----------
+  var heat = null;
+  window.addEventListener('keydown', function (e) { if (heat) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  sonaraOS.onHeat(function (left, degrees) {
+    if (!heat) {
+      heat = el('div');
+      heat.id = 'calor';
+      heat.innerHTML = '<header>Sonara Box</header><h1>SOBRECALENTAMIENTO</h1>'
+        + '<p>Sonara Box ha detectado 80 grados Celsius o más.</p>'
+        + '<p>El dispositivo se apagará en <b></b> para protegerse.</p>'
+        + '<p>Revise que el dispositivo no esté en un lugar poco fresco: atrás del televisor, con almohadas, etc.</p><footer></footer>';
+      body.appendChild(heat);
+      if (document.activeElement) document.activeElement.blur();
+    }
+    player.pause(); // reproducir calienta más
+    heat.querySelector('b').textContent = left + (left === 1 ? ' segundo' : ' segundos');
+    heat.querySelector('footer').textContent = left ? 'Temperatura del procesador: ' + degrees + ' °C' : 'Apagando…';
+  });
+
   function el(tag, text, cls) {
     var e = document.createElement(tag);
     if (text) e.textContent = text;

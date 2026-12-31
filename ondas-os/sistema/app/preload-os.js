@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld('sonaraOS', {
   ytl: () => ipcRenderer.invoke('os-ytl'),
   camrec: url => ipcRenderer.invoke('os-camrec', url),
   onCamrec: fn => ipcRenderer.on('os-camrec', (e, n) => fn(n)),
-  onUsb: fn => ipcRenderer.on('os-usb', () => fn())
+  onUsb: fn => ipcRenderer.on('os-usb', () => fn()),
+  onHeat: fn => ipcRenderer.on('os-heat', (e, left, degrees) => fn(left, degrees))
 });

@@ -105,12 +105,45 @@ ipcMain.handle('os-camrec', async (e, url) => {
   } catch (err) { return { error: mine.signal.aborted ? '' : err.message }; }
 });
 
+// ---------- sobrecalentamiento ----------
+// Solo mira el sensor de la Raspberry (cpu-thermal): en una PC, pasar de 80 grados trabajando es normal.
+// La cuenta la lleva este proceso, así se apaga aunque la pantalla se haya trabado.
+const HOT = 80, WAIT = 60, THERMAL = process.env.SONARA_THERMAL || '/sys/class/thermal';
+function sensor() {
+  try {
+    for (const z of fs.readdirSync(THERMAL)) {
+      const type = path.join(THERMAL, z, 'type');
+      if (/^thermal_zone/.test(z) && fs.readFileSync(type, 'utf8').trim() === 'cpu-thermal') return path.join(THERMAL, z, 'temp');
+    }
+  } catch (e) { /* equipo sin sensor */ }
+  return '';
+}
+function watchHeat(win) {
+  const file = sensor();
+  if (!file) return;
+  let hot = 0, end = 0, off = false;
+  const degrees = () => { try { return Number(fs.readFileSync(file, 'utf8')) / 1000; } catch (e) { return 0; } };
+  setInterval(() => {
+    const now = degrees();
+    if (!end) {
+      hot = now >= HOT ? hot + 1 : 0;
+      if (hot < 5) return; // cinco segundos seguidos: un pico suelto no cuenta
+      end = Date.now() + WAIT * 1000;
+      if (!win.isDestroyed()) { win.show(); win.moveTop(); win.focus(); } // por si YTLoader está delante
+    }
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    if (!win.isDestroyed()) win.webContents.send('os-heat', left, Math.round(now));
+    if (!left && !off) { off = true; fs.writeFileSync('/run/sonara/apagar', ''); }
+  }, 1000);
+}
+
 module.exports = {
   fixed: true, // siempre a pantalla completa
   window: { frame: false, show: false },
   folders: ['/media'],
   allowed: () => false, // main.js pone aquí qué archivos están en la lista
   start(win) {
+    watchHeat(win);
     // se muestra ya dibujada: pedir pantalla completa antes la enseña en blanco
     win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });
     // al poner o quitar una memoria se busca de nuevo
