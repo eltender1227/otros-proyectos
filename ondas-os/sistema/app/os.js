@@ -130,14 +130,62 @@ var playCamrec; // la llama app.js al poner un video
         if (step !== 'instalando') return;
         var n = /^va (\d+)/.exec(s);
         if (n) { fill.style.width = n[1] + '%'; text.textContent = n[1] + ' %'; }
+        if (s === 'drivers') return seekDrivers();
         if (s === 'listo') return installed();
         if (/^error/.test(s)) return failed(s.slice(6));
         timer = setTimeout(look, 700);
       });
     })();
   }
+  // ---------- drivers ----------
+  function driversText(s) {
+    var n = /^bajando (\d+) (\d+) (\d+)/.exec(s);
+    return n ? 'Bajando ' + n[2] + ' de ' + n[3] + ' MB' : /^poniendo/.test(s) ? 'Instalando lo que bajó…' : {
+      buscando: 'Revisando este equipo…', completo: 'Este equipo tiene todos sus drivers', puestos: 'Hay drivers nuevos: reinicia para usarlos',
+      'sin-internet': 'Faltan drivers. Se bajan solos cuando haya internet', saltado: 'Faltan drivers. Se bajan al volver a encender',
+      lleno: 'Faltan drivers y no hay espacio en el disco', error: 'No se pudieron revisar' }[s] || 'Sin revisar todavía';
+  }
+  var drivers = '';
+  function seekDrivers() {
+    page('drivers', 'Buscando drivers…', 'Sonara ya está copiado. Ahora reviso qué necesita este equipo.');
+    var bar = el('div', '', 'avance'), fill = el('i'), text = el('p', '', 'estado'), later = button('Dejarlo para después', function () {
+      later.disabled = true; later.textContent = 'Terminando…';
+      sonaraOS.driversDo('drivers-saltar');
+    });
+    bar.appendChild(fill);
+    setup.appendChild(bar);
+    setup.appendChild(text);
+    setup.appendChild(later);
+    later.hidden = true;
+    (function look() {
+      Promise.all([sonaraOS.installing(), sonaraOS.drivers()]).then(function (r) {
+        if (step !== 'drivers') return;
+        drivers = r[1];
+        if (r[0] === 'listo') return installed();
+        if (/^error/.test(r[0])) return failed(r[0].slice(6));
+        var n = /^(bajando|poniendo) (\d+)/.exec(drivers);
+        fill.style.width = (n ? n[2] : 0) + '%';
+        text.textContent = driversText(drivers || 'buscando');
+        if (n && n[1] === 'bajando' && later.hidden) { later.hidden = false; later.focus(); }
+        timer = setTimeout(look, 700);
+      });
+    })();
+  }
+  function driversPage() {
+    var state = row('Estado', '…'), look = row('Buscar ahora', 'Revisa el equipo y baja lo que falte', function () { sonaraOS.driversDo('drivers'); }), again = null;
+    if (live) { state.say('Se buscan al instalar Sonara en el disco'); look.remove(); return; }
+    (function show() {
+      sonaraOS.drivers().then(function (s) {
+        if (!still(state)) return;
+        state.say(driversText(s));
+        if (s === 'puestos' && !again) again = row('Reiniciar ahora', '', function () { sonaraOS.power('reiniciar'); });
+        setTimeout(show, 1000);
+      });
+    })();
+  }
   function installed() {
     page('instalado', '¡Sonara OS está instalado!', 'Reinicia. Entra solo al sistema instalado; después ya puedes sacar el ISO o la memoria USB.');
+    if (drivers) setup.appendChild(el('p', drivers === 'puestos' ? 'También quedaron puestos los drivers de este equipo.' : driversText(drivers) + '.', 'estado'));
     var b = button('Reiniciar', function () { b.disabled = true; b.textContent = 'Reiniciando…'; sonaraOS.power('reiniciar'); }, 'ir');
     setup.appendChild(b);
     b.focus();
@@ -286,6 +334,7 @@ var playCamrec; // la llama app.js al poner un video
   var trail = [], before = null;
   var P = {
     red: 'M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM1.5 9.3l1.8 2a13 13 0 0 1 17.4 0l1.8-2a15.7 15.7 0 0 0-21 0zM6 14.200l1.8 2a6.3 6.3 0 0 1 8.4 0l1.8-2a9 9 0 0 0-12 0z',
+    pieza: 'M9 2h2v3h2V2h2v3h2a2 2 0 0 1 2 2v2h3v2h-3v2h3v2h-3v2a2 2 0 0 1-2 2h-2v3h-2v-3h-2v3H9v-3H7a2 2 0 0 1-2-2v-2H2v-2h3v-2H2V9h3V7a2 2 0 0 1 2-2h2zM8 8v8h8V8z',
     bt: 'M11 2l6.500 5.500L13.300 12l4.200 4.500L11 22v-7.200l-3.900 3.300-1.400-1.500L10.700 12 5.700 7.400l1.400-1.500L11 9.200zM13 6.300v3.200l1.800-1.800zM13 14.500v3.200l1.800-1.500z',
     pantalla: 'M2 4h20v13H2zM4 6v9h16V6zM7 19h10v2H7z',
     sonido: 'M3 9v6h4l5 5V4L7 9zM15 8v8a4.5 4.5 0 0 0 0-8zM15 3.500v2.100a7 7 0 0 1 0 12.800v2.100a9 9 0 0 0 0-17z',
@@ -356,8 +405,10 @@ var playCamrec; // la llama app.js al poner un video
       row('Letra', offsetText(), function () { enter('Letra', wordsPage); }, 'letra');
       var disk = row('Almacenamiento', '', function () { enter('Almacenamiento', diskPage); }, 'disco');
       var info = row('Información', '', function () { enter('Información', infoPage); }, 'info');
+      var parts = row('Drivers', '', function () { enter('Drivers', driversPage); }, 'pieza');
       row('Apagar y reiniciar', '', function () { enter('Apagar y reiniciar', powerPage); }, 'apagar');
       netText().then(function (s) { net.say(s); });
+      if (live) parts.say('Se buscan al instalar'); else sonaraOS.drivers().then(function (s) { parts.say(driversText(s)); });
       sonaraOS.screen().then(function (s) { size.say(s.now ? s.now.replace('x', ' × ') : ''); });
       sonaraOS.info().then(function (i) { disk.say(gb(i.free) + ' libres'); info.say('Versión ' + i.version); });
     });
@@ -538,7 +589,7 @@ var playCamrec; // la llama app.js al poner un video
   var held = 0, counting, warn = document.querySelector('#aviso');
   function release() { held = 0; clearInterval(counting); warn.className = ''; }
   window.addEventListener('keydown', function (e) {
-    if ((e.key !== 'r' && e.key !== 'R') || e.ctrlKey || e.altKey || held || e.target.id === 'query' || step === 'clave' || step === 'instalando' || step === 'panico') return;
+    if ((e.key !== 'r' && e.key !== 'R') || e.ctrlKey || e.altKey || held || e.target.id === 'query' || step === 'clave' || step === 'instalando' || step === 'drivers' || step === 'panico') return;
     held = Date.now();
     counting = setInterval(function () {
       var left = 4 - (Date.now() - held) / 1000;

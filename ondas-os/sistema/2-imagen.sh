@@ -34,6 +34,14 @@ if [ ! -s "$letras/NotoSansCJK-Bold.ttc" ]; then
   rm -rf fuentes
 fi
 [ "$(ls "$letras" | wc -l)" -gt 150 ] && [ -s "$letras/NotoSansCJK-Regular.ttc" ] && [ -s "$letras/NotoSansCJK-Bold.ttc" ]
+# ---------- la lista de drivers de Ubuntu, para que sonara-drivers sepa qué le falta a cada equipo ----------
+pk=$(awk '/^Package:/{p=$2} /^Version:/{print p"="$2}' "$root/var/lib/dpkg/status" | grep -E '^(linux-firmware-|firmware-sof-signed|linux-modules-[0-9])' | grep -Ev 'mellanox|netronome|prestera|qlogic')
+if [ "$pk" != "$(cat drivers.pk 2> /dev/null)" ] || [ ! -s drivers.json.xz ]; then
+  rm -rf catalogo; mkdir catalogo
+  ( cd catalogo; xargs -P4 -n1 apt-get -q download <<< "$pk" 2> /dev/null )
+  python3 "$aqui/3-catalogo.py" catalogo drivers.json.xz; rm -rf catalogo; echo "$pk" > drivers.pk
+fi
+mkdir -p "$root/usr/share/sonara"; cp drivers.json.xz "$root/usr/share/sonara/"
 dentro() { chroot "$root" "$@"; }
 trap 'umount -q "$root"/{sys,proc,dev} 2>/dev/null || true' EXIT
 mount --bind /dev "$root/dev"; mount -t proc proc "$root/proc"; mount -t sysfs sys "$root/sys"
@@ -63,7 +71,7 @@ rm -rf "$root/usr/local/lib/python3.12/dist-packages/"{bin,share}
 mkdir -p "$root/home/sonara/"{Música,Videos,.config} "$root/media"
 printf 'XDG_MUSIC_DIR="$HOME/Música"\nXDG_VIDEOS_DIR="$HOME/Videos"\n' > "$root/home/sonara/.config/user-dirs.dirs"
 dentro chown -R sonara:sonara /home/sonara
-dentro systemctl -q enable sonara.service sonara-apagar.path sonara-corte.path sonara-temperatura.service sonara-reiniciar.path sonara-practica.service sonara-terminal.path sonara-instalar.path sonara-panico.path sonara-fallo.service NetworkManager.service
+dentro systemctl -q enable sonara.service sonara-apagar.path sonara-corte.path sonara-temperatura.service sonara-reiniciar.path sonara-practica.service sonara-terminal.path sonara-instalar.path sonara-panico.path sonara-fallo.service sonara-drivers.service sonara-drivers.path NetworkManager.service
 dentro systemctl -q disable hostapd.service 2>/dev/null || true
 dentro systemctl -q mask hostapd.service getty@tty1.service NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer
 # el sonido lo arranca solo sonara-pantalla: si además lo hace systemd, chocan y el equipo queda mudo
@@ -104,9 +112,12 @@ if [ -n "${VIRTUAL:-}" ]; then
   done; rm -f vacia.c
   for k in "$root"/usr/lib/modules/*/; do
     ( cd "$k/kernel"; find drivers/net/wireless -mindepth 1 -maxdepth 1 ! -name virtual ! -name Kconfig -exec rm -rf {} +
-      find drivers/net/ethernet -mindepth 1 -maxdepth 1 ! -name intel ! -name amd ! -name realtek -exec rm -rf {} +
-      rm -rf drivers/{media,hwmon,mtd,platform,infiniband,nfc,mfd,power,video/fbdev,net/{usb,wwan,can,dsa,phy,fddi,arcnet,hamradio}} \
-        drivers/gpu/drm/{amd,i915,xe,nouveau,radeon} drivers/net/ethernet/intel/{ice,i40e,iavf,ixgbe,ixgbevf,fm10k,idpf,libeth,igc} \
+      find drivers/net/ethernet -mindepth 1 -maxdepth 1 ! -name intel ! -name amd ! -name realtek ! -name atheros -exec rm -rf {} +
+      # lo justo para tener internet por cable o por el celular en un equipo real: lo demás lo baja sonara-drivers
+      find drivers/net/phy -type f ! -name 'realtek*' ! -name 'mdio_devres*' ! -name 'libphy*' ! -name 'phylib*' ! -name 'phylink*' ! -name 'phy_package*' -delete
+      find drivers/net/usb -type f ! -name 'usbnet*' ! -name 'cdc_ether*' ! -name 'cdc_ncm*' ! -name 'rndis_host*' ! -name 'ipheth*' ! -name 'r8152*' ! -name 'ax*' -delete
+      rm -rf drivers/{media,hwmon,mtd,platform,infiniband,nfc,mfd,power,video/fbdev,net/{wwan,can,dsa,fddi,arcnet,hamradio}} \
+        drivers/gpu/drm/{amd,i915,xe,nouveau,radeon} drivers/net/ethernet/intel/{ice,i40e,iavf,ixgbe,ixgbevf,fm10k,idpf,libeth} \
         sound/{soc,firewire,isa,pcmcia,xen} net/{netfilter/ipvs,nfc,can,x25,rose,netrom,ax25,mpls,smc,9p,mac802154,ieee802154,sunrpc,rxrpc} \
         fs/{nfs,nfsd,smb,cifs,lockd,ntfs,hfs,hfsplus,ufs,minix,affs,befs,bfs,efs,erofs,romfs,hpfs,omfs,qnx4,qnx6,sysv,adfs,freevxfs,jffs2,9p,netfs} )
     # sueltos ocupan menos en el ISO: se comprimen todos juntos

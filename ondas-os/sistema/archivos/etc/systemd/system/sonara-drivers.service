@@ -1,0 +1,13 @@
+[Unit]
+Description=Busca los drivers que le falten a este equipo
+ConditionPathExists=!/run/sonara-iso/base
+After=sonara.service NetworkManager.service
+
+[Service]
+ExecStartPre=-/usr/bin/rm -f /run/sonara/drivers
+ExecStart=/usr/local/bin/sonara-drivers buscar
+Nice=15
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

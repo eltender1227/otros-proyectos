@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('sonaraOS', {
   live: () => ipcRenderer.invoke('os-live'),
   disks: () => ipcRenderer.invoke('os-disks'),
   install: id => ipcRenderer.invoke('os-install', id),
+  drivers: () => ipcRenderer.invoke('os-drivers'),
+  driversDo: what => ipcRenderer.invoke('os-drivers-do', what),
   installing: () => ipcRenderer.invoke('os-installing'),
   ytl: () => ipcRenderer.invoke('os-ytl'),
   youtube: () => ipcRenderer.invoke('os-youtube'),

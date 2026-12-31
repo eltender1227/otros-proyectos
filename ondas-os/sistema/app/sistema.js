@@ -78,12 +78,20 @@ const disks = () => new Promise(ok => execFile('lsblk', ['-Jbo', 'NAME,TYPE,SIZE
 }));
 ipcMain.handle('os-live', () => live);
 ipcMain.handle('os-disks', () => live ? disks() : []);
+let before = 0; // al reintentar, el resultado de la vez anterior sigue escrito hasta que el instalador empieza
+const when = () => { try { return fs.statSync(LIVE + '/estado').mtimeMs; } catch (e) { return 0; } };
 ipcMain.handle('os-install', async (e, id) => {
   if (!live || !(await disks()).some(d => d.id === id)) return false;
+  before = when();
   fs.writeFileSync('/run/sonara/instalar', id);
   return true;
 });
-ipcMain.handle('os-installing', () => { try { return fs.readFileSync(LIVE + '/estado', 'utf8').trim(); } catch (e) { return 'va 0'; } });
+// ---------- drivers: los busca sonara-drivers, como root ----------
+ipcMain.handle('os-drivers', () => { try { return fs.readFileSync('/run/sonara-drivers/estado', 'utf8').trim(); } catch (e) { return ''; } });
+ipcMain.handle('os-drivers-do', (e, what) => {
+  if (['drivers', 'drivers-saltar'].includes(what)) fs.writeFileSync('/run/sonara/' + what, '');
+});
+ipcMain.handle('os-installing', () => { try { return when() === before ? 'va 0' : fs.readFileSync(LIVE + '/estado', 'utf8').trim(); } catch (e) { return 'va 0'; } });
 
 // ---------- YTLoader ----------
 let ytl = null;

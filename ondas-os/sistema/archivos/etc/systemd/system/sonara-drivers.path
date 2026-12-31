@@ -1,0 +1,8 @@
+[Unit]
+ConditionPathExists=!/run/sonara-iso/base
+
+[Path]
+PathExists=/run/sonara/drivers
+
+[Install]
+WantedBy=multi-user.target

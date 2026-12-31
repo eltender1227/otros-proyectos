@@ -1,0 +1,205 @@
+#!/usr/bin/python3
+"""Mira qué aparatos tiene el equipo y, si a alguno le falta su driver, lo baja de Ubuntu.
+  sonara-drivers instalar CARPETA   lo usa el instalador; CARPETA es el sistema recién copiado
+  sonara-drivers buscar             en el sistema instalado: al encender, o cuando la persona lo pide
+  sonara-drivers ver                solo dice qué falta
+Lo que baja tiene que coincidir con la huella que trae la lista: si no, se descarta.
+Cuenta cómo va en /run/sonara-drivers/estado: una palabra y, a veces, un detalle."""
+import fnmatch, glob, hashlib, json, lzma, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+que = sys.argv[1]
+raiz = sys.argv[2] if len(sys.argv) > 2 else '/'
+AVISO, SALTAR = '/run/sonara-drivers', '/run/sonara/drivers-saltar'
+MARCA = os.path.join(raiz, 'var/lib/sonara/drivers.json')
+with lzma.open('/usr/share/sonara/drivers.json.xz', 'rt') as f:
+    lista = json.load(f)
+kernel, modulos, paquetes = lista['kernel'], lista['modulos'], lista['paquetes']
+nucleo = 'linux-modules-' + kernel
+base = os.path.join(raiz, 'usr/lib/modules', kernel)
+
+
+class Saltado(Exception):
+    pass
+
+
+def di(texto):
+    os.makedirs(AVISO, exist_ok=True)
+    with open(AVISO + '/estado.n', 'w') as f:
+        f.write(texto)
+    os.chmod(AVISO + '/estado.n', 0o644)
+    os.replace(AVISO + '/estado.n', AVISO + '/estado')
+
+
+def aparatos():
+    vistos = set()
+    for r, _, fs in os.walk('/sys/devices'):
+        if 'modalias' in fs:
+            try:
+                with open(r + '/modalias') as f:
+                    vistos.add(f.read().strip())
+            except OSError:
+                pass
+    vistos.discard('')
+    return vistos
+
+
+def necesarios():
+    """Los drivers de estos aparatos, con los que cada uno necesita."""
+    por_bus = {}
+    for a in aparatos():
+        por_bus.setdefault(a.split(':')[0], []).append(a)
+    faltan, hecho = [], set()
+    for m, (_, alias, _, _) in modulos.items():
+        for p in alias:
+            propios = por_bus.get(p.split(':')[0])
+            if propios and any(fnmatch.fnmatchcase(a, p) for a in propios):
+                faltan.append(m)
+                break
+    while faltan:
+        m = faltan.pop()
+        if m not in hecho and m in modulos:
+            hecho.add(m)
+            faltan += modulos[m][2]
+    return hecho
+
+
+def esta(archivo):
+    return glob.glob(glob.escape(archivo) + '*') != []
+
+
+def ya():
+    try:
+        with open(MARCA) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def falta():
+    """(paquetes que hay que bajar, drivers que faltan)"""
+    puestos, bajar, sin = ya(), set(), []
+    for m in sorted(necesarios()):
+        camino, _, _, firmware = modulos[m]
+        if nucleo not in puestos and not esta(os.path.join(base, camino)):
+            bajar.add(nucleo)
+            sin.append(m)
+        for p, muestra in firmware.items():
+            if p not in puestos and not any(esta(os.path.join(raiz, 'usr/lib/firmware', x)) for x in muestra):
+                bajar.add(p)
+                sin.append(m)
+    return sorted(bajar), sorted(set(sin))
+
+
+def baja(p, donde, antes, total):
+    datos = paquetes[p]
+    for sitio in (lista['sitio'] + datos['url'], lista['respaldo'] + os.path.basename(datos['url'])):
+        huella, n = hashlib.sha256(), 0
+        try:
+            # el servidor rechaza el nombre con que se presenta Python
+            pide = urllib.request.Request(sitio, headers={'User-Agent': 'linux-drivers/1.0'})
+            with urllib.request.urlopen(pide, timeout=20) as r, open(donde, 'wb') as f:
+                while trozo := r.read(262144):
+                    n += len(trozo)
+                    if n > datos['bytes']:
+                        break
+                    huella.update(trozo)
+                    f.write(trozo)
+                    if os.path.exists(SALTAR):
+                        raise Saltado
+                    di(f'bajando {(antes + n) * 100 // total} {(antes + n) // 1000000} {max(1, total // 1000000)}')
+        except OSError:
+            continue
+        if huella.hexdigest() == datos['sha256']:
+            return
+    raise ConnectionError(p)
+
+
+def pon(deb, p):
+    """Agrega lo que falta, sin tocar lo que ya hay."""
+    with tempfile.TemporaryDirectory(dir=os.path.join(raiz, 'var/tmp')) as t:
+        subprocess.run(['dpkg-deb', '-x', deb, t], check=True)
+        for clase in ('modules', 'firmware'):
+            de = next((d for d in (f'{t}/usr/lib/{clase}', f'{t}/lib/{clase}') if os.path.isdir(d)), None)
+            if not de:
+                continue
+            for r, _, fs in os.walk(de):
+                for f in fs:
+                    rel = os.path.relpath(os.path.join(r, f), de)
+                    if clase == 'modules' and ('.ko' not in f or re.search('/(video/fbdev|watchdog)/', rel)):
+                        continue
+                    a = os.path.join(raiz, 'usr/lib', clase, rel)
+                    if os.path.lexists(a) or clase == 'modules' and os.path.exists(a.removesuffix('.zst')):
+                        continue
+                    os.makedirs(os.path.dirname(a), exist_ok=True)
+                    shutil.move(os.path.join(r, f), a)
+            # enlaces a carpetas enteras
+            for r, ds, _ in os.walk(de):
+                for d in ds:
+                    if os.path.islink(os.path.join(r, d)):
+                        a = os.path.join(raiz, 'usr/lib', clase, os.path.relpath(os.path.join(r, d), de))
+                        if not os.path.lexists(a):
+                            os.makedirs(os.path.dirname(a), exist_ok=True)
+                            os.symlink(os.readlink(os.path.join(r, d)), a)
+    if p == nucleo:
+        subprocess.run(['depmod', '-b', raiz, kernel], check=True)
+    puestos = ya() + [p]
+    os.makedirs(os.path.dirname(MARCA), exist_ok=True)
+    with open(MARCA + '.n', 'w') as f:
+        json.dump(puestos, f)
+    os.replace(MARCA + '.n', MARCA)
+
+
+def pone_todo(bajar):
+    total, antes = sum(paquetes[p]['bytes'] for p in bajar), 0
+    libre = shutil.disk_usage(raiz).free
+    if libre < sum(paquetes[p]['disco'] for p in bajar) * 2 + total + 300e6:
+        di('lleno')
+        return False
+    temporal = os.path.join(raiz, 'var/tmp/sonara-driver.deb')
+    try:
+        for p in bajar:
+            baja(p, temporal, antes, total)
+            antes += paquetes[p]['bytes']
+            di(f'poniendo {antes * 100 // total}')
+            pon(temporal, p)
+    finally:
+        if os.path.exists(temporal):
+            os.remove(temporal)
+    return True
+
+
+def main():
+    if que == 'ver':
+        bajar, sin = falta()
+        print('faltan:', ' '.join(sin) or 'ninguno', '| bajar:', ' '.join(bajar) or 'nada')
+        return
+    if os.path.exists(SALTAR):
+        os.remove(SALTAR)
+    di('buscando')
+    bajar, sin = falta()
+    if not bajar:
+        di('completo')
+        return
+    print('Faltan', ' '.join(sin), '- se baja', ' '.join(bajar), flush=True)
+    for intento in range(2 if que == 'instalar' else 100000):
+        try:
+            if pone_todo(bajar):
+                di('puestos')
+            return
+        except Saltado:
+            os.remove(SALTAR)
+            di('saltado')
+            return
+        except OSError as e:
+            print('No se pudo bajar:', e, flush=True)
+            di('sin-internet')
+        # en el sistema instalado se espera a que haya internet
+        time.sleep(3 if que == 'instalar' else 30)
+        bajar, sin = falta()
+
+
+try:
+    main()
+except Exception as e:
+    di('error')
+    print('error:', repr(e), flush=True)
+    sys.exit(1)

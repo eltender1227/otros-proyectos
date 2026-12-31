@@ -50,6 +50,11 @@ trap falla ERR
 paso=arranque; di 'va 96'
 dd if=$a/core.bin of="${p}1" conv=fsync status=none
 dd if=$a/mbr.bin of="$d" bs=440 count=1 conv=notrunc,fsync status=none
+
+# lo que le falte a este equipo se baja ahora; si no hay internet o falla, el sistema instalado lo busca solo
+di drivers
+/usr/local/bin/sonara-drivers instalar $destino || true
+paso=cierre; di 'va 99'
 sync; umount $destino
 rm -f $iso/instalando
 di listo

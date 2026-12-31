@@ -1,9 +1,13 @@
 # Sonara OS
 
-Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.4, para PC de 64 bits (BIOS o UEFI, también con
+Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.5, para PC de 64 bits (BIOS o UEFI, también con
 arranque seguro). **La versión para Raspberry Pi todavía no existe.**
 
 - El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
+- **Drivers**: al instalar mira qué piezas tiene el equipo y baja de Ubuntu lo que falte (video, sonido, red, Bluetooth), revisando la
+  huella de cada archivo. Sin internet sigue instalando y los busca cuando haya. También está en *Configuración → Drivers*. Si lo que
+  falta es el driver del Wi-Fi, hace falta un cable de red o el celular compartiendo internet por USB. Son solo drivers libres:
+  no trae el propio de NVIDIA (usa nouveau) ni el `wl` de Broadcom.
 - La primera vez pide el Wi-Fi y su clave; después recuerda la red.
 - Muestra títulos y letras en cualquier idioma (chino, japonés, coreano, árabe, tailandés, hindi…) con Noto Sans.
 - **Apps** junta los programas: YouTube, YTLoader y la terminal. YTLoader solo abre si hay mouse y teclado conectados.
@@ -35,9 +39,10 @@ Máquina nueva, tipo Linux / Ubuntu (64-bit), 2048 MB de memoria o más, 2 proce
 ```
 ./1-base.sh CARPETA                                  # baja Ubuntu mínimo
 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER        # Sonara-OS.iso
-VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER   # Sonara-OS-VirtualBox.iso, sin controladores de equipos reales
+VIRTUAL=1 ./2-imagen.sh CARPETA ELECTRON_LINUX YTLOADER   # Sonara-OS-VirtualBox.iso, con los drivers justos
 ```
 
+`3-catalogo.py` lo llama `2-imagen.sh`: hace la lista de qué driver usa cada pieza y en qué paquete de Ubuntu viene.
 `ELECTRON_LINUX` es Electron para linux-x64 descomprimido y `YTLOADER`, el código de [YTLoader](https://github.com/eltender1227/YTLoader).
 `app/` es lo propio del sistema sobre la app de `ondas-windows`; `archivos/` se copia tal cual.
 
