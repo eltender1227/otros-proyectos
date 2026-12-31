@@ -51,7 +51,7 @@ function wait(good, bad, ms) {
   });
 }
 async function list() {
-  if (!present()) return { ready: false, devices: [] };
+  if (!present()) { if (!busy) stop(); return { ready: false, devices: [] }; } // si la antena vuelve, se empieza de nuevo
   start();
   const devices = [];
   for (const line of (await ask('devices')).split('\n')) {
@@ -84,7 +84,9 @@ async function connect(id, onCode) {
     order('trust ' + id); // así se vuelve a conectar solo
     heard = '';
     order('connect ' + id);
-    return await wait(/Connection successful/, /Failed to connect: (\S+)/, 25000) ? 'conectar' : '';
+    if (!await wait(/Connection successful/, /Failed to connect: (\S+)/, 12000)) return '';
+    // algunos tardan en contestar, o ya se habían conectado ellos: manda el estado real
+    return /^\s*Connected: yes/m.test(await ask('info', id)) ? '' : 'conectar';
   } finally { busy = false; last = Date.now(); order('scan on'); }
 }
 const disconnect = id => ADDRESS.test(id) ? ask('disconnect', id) : '';

@@ -66,6 +66,8 @@ dentro chown -R sonara:sonara /home/sonara
 dentro systemctl -q enable sonara.service sonara-apagar.path sonara-corte.path sonara-temperatura.service sonara-reiniciar.path sonara-practica.service sonara-terminal.path sonara-instalar.path sonara-panico.path sonara-fallo.service NetworkManager.service
 dentro systemctl -q disable hostapd.service 2>/dev/null || true
 dentro systemctl -q mask hostapd.service getty@tty1.service NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer
+# el sonido lo arranca solo sonara-pantalla: si además lo hace systemd, chocan y el equipo queda mudo
+dentro systemctl -q --global mask pulseaudio.service pulseaudio.socket
 dentro systemctl -q set-default graphical.target
 dentro plymouth-set-default-theme sonara 2>/dev/null || dentro update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/sonara/sonara.plymouth 200 > /dev/null
 # al encender solo hace falta leer el disco (SATA, NVMe, USB, tarjeta o virtual), el teclado y la pantalla básica

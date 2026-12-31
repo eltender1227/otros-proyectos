@@ -24,5 +24,6 @@
     }
     for (const k in down) if (!on[k]) { delete down[k]; send(k, 'keyUp', false); }
   }
-  addEventListener('gamepadconnected', () => { if (!timer) timer = setInterval(look, 40); });
+  // se pregunta cada segundo: con la ventana aún oculta, el aviso «gamepadconnected» nunca llega
+  setInterval(() => { if (!timer && [...navigator.getGamepads()].some(Boolean)) timer = setInterval(look, 40); }, 1000);
 })();

@@ -2,6 +2,8 @@
 # Lo único que corre en pantalla: un gestor de ventanas mínimo y Sonara
 xset s off -dpms
 xsetroot -solid '#0d0f14' -cursor_name left_ptr
+# si Sonara se reinició puede quedar uno viejo que ya no contesta
+pulseaudio --kill 2>/dev/null && sleep 1
 pulseaudio --start --exit-idle-time=-1
 openbox --config-file /etc/sonara/openbox.xml &
 export GTK_THEME=Adwaita:dark

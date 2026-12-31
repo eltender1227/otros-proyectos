@@ -384,14 +384,11 @@ var playCamrec; // la llama app.js al poner un video
       if (!still(state)) return;
       sonaraOS.bt().then(function (r) {
         if (!still(state)) return;
-        if (!r.ready) {
-          state.querySelector('b').textContent = 'Sin Bluetooth';
-          state.say('Este equipo no tiene, o Sonara no lo reconoce');
-        } else {
-          var text = JSON.stringify(r.devices.map(function (d) { return [d.id, d.name, d.paired, d.on]; }));
-          if (text !== drawn) paint(r.devices);
-          drawn = text;
-        }
+        state.querySelector('b').textContent = r.ready ? 'Buscando…' : 'Sin Bluetooth';
+        state.say(r.ready ? 'Pon el aparato en modo emparejar' : 'Este equipo no tiene, o Sonara no lo reconoce');
+        var text = JSON.stringify(r.devices.map(function (d) { return [d.id, d.name, d.paired, d.on]; }));
+        if (text !== drawn) paint(r.devices);
+        drawn = text;
         setTimeout(look, 3000);
       });
     }
