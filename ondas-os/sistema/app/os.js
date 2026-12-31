@@ -29,19 +29,19 @@ var playCamrec; // la llama app.js al poner un video
     if (!heat) {
       heat = el('div');
       heat.id = 'calor';
-      heat.innerHTML = '<header>Sonara Box</header><h1>SOBRECALENTAMIENTO</h1>'
+      heat.innerHTML = '<div class="arriba">Sonara Box</div><h1>SOBRECALENTAMIENTO</h1>'
         + '<p>Sonara Box ha detectado 80 grados Celsius o más.</p>'
         + '<p>El dispositivo se apagará en <b></b> para protegerse.</p>'
         + '<p>Revise que el dispositivo no esté en un lugar caliente: atrás del televisor, con almohadas, etc.</p>'
         + '<p><b>IMPORTANTE:</b> No intente poner el dispositivo en la refri, ya que se puede estropear por el cambio brusco de temperatura.</p>'
-        + '<p><b>LO CORRECTO:</b> Dejar el dispositivo en un lugar fresco, con aire, por media hora.</p><footer></footer>';
+        + '<p><b>LO CORRECTO:</b> Dejar el dispositivo en un lugar fresco, con aire, por media hora.</p><div class="abajo"></div>';
       body.appendChild(heat);
       if (document.activeElement) document.activeElement.blur();
     }
     player.pause(); // reproducir calienta más
     if (left) alarm(); // medio segundo de cada segundo
     heat.querySelector('b').textContent = left + (left === 1 ? ' segundo' : ' segundos');
-    heat.querySelector('footer').textContent = left ? 'Temperatura del procesador: ' + degrees + ' °C' : 'Apagando…';
+    heat.querySelector('.abajo').textContent = left ? 'Temperatura del procesador: ' + degrees + ' °C' : 'Apagando…';
   });
 
   function el(tag, text, cls) {
