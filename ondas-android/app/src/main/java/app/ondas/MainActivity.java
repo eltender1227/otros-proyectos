@@ -24,6 +24,7 @@ import android.widget.EditText;
 import android.widget.BaseAdapter;
 import android.widget.HorizontalScrollView;
 import android.widget.Toast;
+import android.app.SearchManager;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.ListView;
@@ -176,7 +177,20 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 23) for (String p : permissions())
             if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
         if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), 1);
+        asked(getIntent());
     }
+
+    /** «Pon Shakira en Sonara», dicho al asistente. */
+    private void asked(Intent intent) {
+        if (!MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH.equals(intent.getAction())) return;
+        List<Track> songs = PlayerService.search(this, intent.getStringExtra(SearchManager.QUERY));
+        intent.setAction(null); // al girar la pantalla no se repite
+        if (songs.isEmpty()) return;
+        PlayerService.play(this, songs, songs.get(0));
+        startActivity(new Intent(this, NowPlayingActivity.class));
+    }
+
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); asked(intent); }
 
     private String[] permissions() {
         return Build.VERSION.SDK_INT >= 33
@@ -263,21 +277,7 @@ public class MainActivity extends Activity {
         if (searching) stopSearch(); else super.onBackPressed();
     }
 
-    private List<Track> load(boolean videos) {
-        List<Track> found = new ArrayList<>();
-        Uri base = videos ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
-        String[] cols = videos ? new String[] {"_id", "title", "_data"} : new String[] {"_id", "title", "_data", "artist"};
-        try (Cursor c = getContentResolver().query(base, cols, videos ? null : "is_music != 0", null,
-                "title COLLATE NOCASE")) {
-            while (c != null && c.moveToNext())
-                found.add(new Track(ContentUris.withAppendedId(base, c.getLong(0)), c.getString(1) == null ? "" : c.getString(1),
-                        videos ? null : c.getString(3), c.getString(2), videos));
-        } catch (SecurityException e) {
-            found.clear();
-        }
-        Collections.sort(found, Letters.order());
-        return found;
-    }
+    private List<Track> load(boolean videos) { return Library.read(this, videos); }
 
     void display(List<Track> found) {
         items.clear();
@@ -412,10 +412,7 @@ public class MainActivity extends Activity {
         // la búsqueda mezcla canciones y videos: a la cola solo van las canciones
         List<Track> songs = new ArrayList<>();
         for (Track t : items) if (!t.video) songs.add(t);
-        PlayerService.queue = songs;
-        PlayerService.index = songs.indexOf(chosen);
-        Intent service = new Intent(this, PlayerService.class);
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+        PlayerService.play(this, songs, chosen);
         startActivity(new Intent(this, NowPlayingActivity.class));
     }
 }

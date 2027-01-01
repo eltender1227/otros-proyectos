@@ -4,23 +4,34 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.media.browse.MediaBrowser;
+import android.os.Bundle;
+import android.service.media.MediaBrowserService;
 import android.os.Build;
-import android.os.IBinder;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Reproduce la música aunque se cierre la pantalla y atiende los botones de controles y auriculares. */
-public class PlayerService extends Service implements AudioManager.OnAudioFocusChangeListener {
+/** Reproduce la música aunque se cierre la pantalla y atiende los botones de controles, auriculares y Android Auto. */
+public class PlayerService extends MediaBrowserService implements AudioManager.OnAudioFocusChangeListener {
+    private static final String EMPTY = "No encontré música. Abre Sonara en el celular y dale permiso para ver tus canciones.";
     static PlayerService current;
     static List<Track> queue = new ArrayList<>();
     static int index = -1;
@@ -30,6 +41,34 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private MediaSession session;
     private boolean prepared;
     private int failures;
+    private boolean resume;  // la pausó una llamada o el asistente: al terminar, sigue
+    private Track drawn;     // de quién es «art»
+    private Bitmap art;
+    private final ExecutorService reader = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    // al desconectar el auto o los audífonos no sigue sonando por el parlante
+    private final BroadcastReceiver unplugged = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { pause(); }
+    };
+
+    static void play(Context c, List<Track> songs, Track chosen) {
+        queue = songs;
+        index = songs.indexOf(chosen);
+        Intent service = new Intent(c, PlayerService.class);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(service); else c.startService(service);
+        } catch (IllegalStateException e) { // en segundo plano Android puede negarse; conectado al auto suena igual
+            if (current != null) current.load();
+        }
+    }
+
+    /** Lo que se pide por voz; si no dice qué, toda la música al azar. */
+    static List<Track> search(Context c, String text) {
+        List<Track> all = Library.read(c, false);
+        if (text != null && !text.trim().isEmpty()) return Search.find(all, text);
+        Collections.shuffle(all);
+        return all;
+    }
 
     static Track track() { return index >= 0 && index < queue.size() ? queue.get(index) : null; }
     boolean isPlaying() { return prepared && player.isPlaying(); }
@@ -42,16 +81,76 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         session = new MediaSession(this, "Sonara");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { if (!isPlaying()) toggle(); }
+            @Override public void onPlay() {
+                if (track() != null && player != null) { if (!isPlaying()) toggle(); return; }
+                reader.execute(() -> {
+                    List<Track> all = Library.read(PlayerService.this, false);
+                    String last = getSharedPreferences("player", MODE_PRIVATE).getString("last", "");
+                    begin(all, Car.chosen(all, "|" + last), EMPTY);
+                });
+            }
+            @Override public void onStop() { pause(); }
+            @Override public void onPlayFromMediaId(String id, Bundle extras) {
+                reader.execute(() -> {
+                    List<Track> songs = Car.queue(PlayerService.this, id);
+                    begin(songs, Car.chosen(songs, id), EMPTY);
+                });
+            }
+            @Override public void onPlayFromSearch(String text, Bundle extras) {
+                reader.execute(() -> {
+                    List<Track> songs = search(PlayerService.this, text);
+                    begin(songs, songs.isEmpty() ? null : songs.get(0),
+                            text == null || text.trim().isEmpty() ? EMPTY : "No encontré «" + text + "» en tu música.");
+                });
+            }
+            @Override public void onCustomAction(String action, Bundle extras) {
+                if (action.equals("repetir")) { repeat = !repeat; notifyState(); }
+                else if (queue.size() > 1) skip(1 + (int) (Math.random() * (queue.size() - 1)));
+            }
             @Override public void onPause() { pause(); }
             @Override public void onSkipToNext() { skip(1); }
             @Override public void onSkipToPrevious() { skip(-1); }
             @Override public void onSeekTo(long ms) { seek((int) ms); }
         });
+        session.setSessionActivity(screen());
         session.setActive(true);
+        setSessionToken(session.getSessionToken());
+        session.setPlaybackState(state(PlaybackState.STATE_NONE).build());
+        registerReceiver(unplugged, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+    }
+
+    /** Pone a sonar lo pedido; si no hay nada, el auto muestra por qué. */
+    private void begin(List<Track> songs, Track chosen, String nothing) {
+        main.post(() -> {
+            if (current != this) return;
+            if (chosen != null) { play(this, songs, chosen); return; }
+            session.setPlaybackState(state(PlaybackState.STATE_ERROR).setErrorMessage(nothing).build());
+            // lo que ya sonaba sigue: el aviso se quita solo
+            if (player != null) main.postDelayed(() -> { if (current == this && player != null) notifyState(); }, 4000);
+        });
+    }
+
+    @Override public BrowserRoot onGetRoot(String client, int uid, Bundle hints) {
+        if (!Car.allowed(this, client, uid)) return null;
+        Bundle style = new Bundle();
+        style.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
+        style.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1); // en lista: los nombres se leen mejor
+        style.putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 1);
+        return new BrowserRoot(Car.ROOT, style);
+    }
+
+    @Override public void onLoadChildren(String parent, Result<List<MediaBrowser.MediaItem>> result) {
+        result.detach();
+        reader.execute(() -> result.sendResult(Car.children(this, parent)));
+    }
+
+    private PendingIntent screen() {
+        return PendingIntent.getActivity(this, 0, new Intent(this, NowPlayingActivity.class),
+                Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        failures = 0;
         notifyState();
         load();
         return START_NOT_STICKY;
@@ -61,6 +160,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         Track t = track();
         if (t == null) { stopSelf(); return; }
         close();
+        resume = false;
+        getSharedPreferences("player", MODE_PRIVATE).edit().putString("last", t.uri.toString()).apply();
         player = new MediaPlayer();
         Eq.attach(this, player.getAudioSessionId());
         player.setAudioAttributes(new AudioAttributes.Builder()
@@ -88,7 +189,11 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private void failed() {
         prepared = false;
         // si ningún archivo se puede abrir, no dar vueltas para siempre
-        if (++failures < queue.size()) skip(1); else stopSelf();
+        if (++failures < queue.size()) { skip(1); return; }
+        close();
+        session.setPlaybackState(state(PlaybackState.STATE_ERROR).setErrorMessage("No se pudo abrir la música.").build());
+        stopForeground(true);
+        stopSelf();
     }
 
     private void start() {
@@ -104,6 +209,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     void pause() {
+        resume = false;
         if (isPlaying()) player.pause();
         notifyState();
     }
@@ -112,7 +218,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         if (queue.isEmpty()) return;
         index = (index + step + queue.size()) % queue.size();
         load();
-        notifyState();
+        if (player != null) notifyState();
     }
 
     void seek(int ms) {
@@ -121,22 +227,27 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     @Override public void onAudioFocusChange(int change) {
-        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause();
+        if (change == AudioManager.AUDIOFOCUS_LOSS) pause();
+        else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) { boolean was = isPlaying() || resume; pause(); resume = was; }
+        else if (change == AudioManager.AUDIOFOCUS_GAIN && resume) { resume = false; if (prepared) start(); }
     }
 
     private void notifyState() {
         Track t = track();
         if (t == null) return;
+        if (t != drawn) {
+            drawn = t;
+            art = null;
+            Covers.get(this, t, b -> { if (drawn == t && current == this) { art = b; if (player != null) notifyState(); } });
+        }
         session.setMetadata(new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, t.uri.toString())
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
                 .putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, t.artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, duration()).build());
-        session.setPlaybackState(new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS
-                        | PlaybackState.ACTION_SEEK_TO)
-                .setState(isPlaying() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                        position(), 1f).build());
+        session.setPlaybackState(state(isPlaying() ? PlaybackState.STATE_PLAYING
+                : player != null && !prepared ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED).build());
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager.class).createNotificationChannel(
@@ -145,21 +256,32 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         } else {
             b = new Notification.Builder(this);
         }
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, NowPlayingActivity.class),
-                Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        startForeground(1, b.setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle(t.title).setContentText(t.artist).setContentIntent(open)
+        Notification n = b.setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(t.title).setContentText(t.artist).setContentIntent(screen()).setLargeIcon(art)
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()))
-                .build());
+                .build();
+        try {
+            startForeground(1, n);
+        } catch (IllegalStateException e) { /* desde el auto, con la app cerrada, Android puede negarse: suena igual */ }
+    }
+
+    private PlaybackState.Builder state(int what) {
+        return new PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
+                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO
+                        | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_PLAY_FROM_SEARCH)
+                .addCustomAction("azar", "Canción al azar", R.drawable.ic_shuffle)
+                .addCustomAction("repetir", repeat ? "Dejar de repetir" : "Repetir esta canción", repeat ? R.drawable.ic_repeat_one : R.drawable.ic_repeat)
+                .setState(what, position(), 1f);
     }
 
     @Override public void onDestroy() {
+        unregisterReceiver(unplugged);
+        reader.shutdown();
         close();
         session.release();
         ((AudioManager) getSystemService(AUDIO_SERVICE)).abandonAudioFocus(this);
         current = null;
         super.onDestroy();
     }
-
-    @Override public IBinder onBind(Intent intent) { return null; }
 }

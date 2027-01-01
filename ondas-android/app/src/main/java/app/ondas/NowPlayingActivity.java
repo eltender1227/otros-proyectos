@@ -275,6 +275,7 @@ public class NowPlayingActivity extends Activity {
         if (t == null) return;
         if (t != shown) load(t);
         if (anti.on()) anti.show(t);
+        if (again.isSelected() != PlayerService.repeat) showRepeat(); // cambiado desde el auto
         blurBackdrop();
         int pos = s == null ? 0 : s.position();
         time.setText(clock(pos) + " / " + clock(s == null ? 0 : s.duration()));

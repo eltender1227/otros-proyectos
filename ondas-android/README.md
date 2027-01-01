@@ -1,6 +1,6 @@
 # Sonara para Android y Android TV
 
-Versión de prueba (0.6). Android 5.0 o posterior.
+Versión de prueba (0.34). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
 - Debajo de cada canción va su artista, y los nombres que no caben se deslizan.
@@ -9,6 +9,7 @@ Versión de prueba (0.6). Android 5.0 o posterior.
 - **Ecualizador** de cinco bandas con siete ajustes listos y **sonido 3D** (el de Android; no es Dolby Atmos), para música y videos (en Configuración y en "Ahora suena").
 - **ANTI-TOUCH** (en "Ahora suena"), para caminar con el celular en la bolsa: ignora los toques y, si hay sensor de proximidad, apaga la pantalla al guardarlo. Se quita deslizando el candado. El volumen y los audífonos siguen funcionando.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
+- **Android Auto**: canciones, artistas y playlist en la pantalla del auto, con carátulas, canción al azar, repetir y búsqueda por voz. Los videos y la letra no salen ahí: Android Auto no los permite a apps de música. Ver abajo cómo activarlo.
 - En Android TV se llama **Sonara TV**: aparece en la pantalla de inicio y se maneja con el control remoto.
 
 ## Letra
@@ -23,6 +24,15 @@ En Android 11 o posterior el sistema puede impedir leer el `.lrc`; la letra incr
 ## Pasar la música a la tele
 
 Botón **A la tele**: marca las carpetas que la tele puede ver y pulsa **Compartir mi música**. Todas empiezan sin marcar, las subcarpetas se marcan aparte y los videos nunca se comparten. En una tele Samsung con Sonara (ver `ondas-tizen`), en **Del celular**, se escriben la dirección y el código. La música suena desde el celular, que debe seguir en el mismo Wi-Fi: no se copia a la tele. Mientras compartes, la pantalla muestra **quién está conectado** y permite **expulsarlo**: se le corta al momento y no puede volver, aunque sepa el código, hasta que lo dejes entrar o compartas de nuevo (cada vez el código es otro). No va cifrada, así que úsalo solo en el Wi-Fi de casa.
+
+## Android Auto
+
+Como el APK no viene de Play Store, hay que permitirlo una vez:
+
+1. Abre Sonara en el celular y dale permiso para ver la música.
+2. En los ajustes del celular busca **Android Auto**; abajo, toca **Versión** varias veces hasta activar el modo desarrollador.
+3. En el menú de los tres puntos, **Configuración para desarrolladores**, activa **Fuentes desconocidas**.
+4. En **Personalizar selector de aplicaciones**, marca Sonara, y vuelve a conectar el auto.
 
 ## Compilar
 

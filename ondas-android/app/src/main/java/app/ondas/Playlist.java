@@ -27,6 +27,7 @@ final class Playlist {
         StringBuilder text = new StringBuilder();
         for (String s : songs) text.append(s).append('\n');
         prefs(c).edit().putString("songs", text.toString().trim()).apply();
+        if (PlayerService.current != null) PlayerService.current.notifyChildrenChanged(Car.LIST);
         return added;
     }
 }

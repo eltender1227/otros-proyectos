@@ -1,8 +1,10 @@
 package app.ondas;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
@@ -28,17 +30,32 @@ final class Covers {
         if (known != null || t.video) return;
         worker.execute(() -> {
             if (!key.equals(view.getTag())) return;
-            Bitmap b = read(t, view);
+            Bitmap b = read(view.getContext(), t.uri);
             if (b == null) return;
             cache.put(key, b);
             main.post(() -> { if (key.equals(view.getTag())) view.setImageBitmap(b); });
         });
     }
 
-    private static Bitmap read(Track t, ImageView view) {
+    /** Para el auto y la notificación; si no hay carátula no avisa. */
+    static void get(Context context, Track t, Found found) {
+        String key = t.uri.toString();
+        Bitmap known = cache.get(key);
+        if (known != null) { found.cover(known); return; }
+        worker.execute(() -> {
+            Bitmap b = read(context, t.uri);
+            if (b == null) return;
+            cache.put(key, b);
+            main.post(() -> found.cover(b));
+        });
+    }
+
+    interface Found { void cover(Bitmap b); }
+
+    static Bitmap read(Context context, Uri uri) {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
-            r.setDataSource(view.getContext(), t.uri);
+            r.setDataSource(context, uri);
             byte[] data = r.getEmbeddedPicture();
             if (data == null) return null;
             BitmapFactory.Options o = new BitmapFactory.Options();
