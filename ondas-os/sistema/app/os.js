@@ -258,6 +258,14 @@ var playCamrec; // la llama app.js al poner un video
     keys.id = 'teclas';
     setup.appendChild(keys);
     setup.appendChild(button('Volver', wifi));
+    var lay = button('Teclado', function () { // el de la clave también cambia según el idioma
+      sonaraOS.keyboard().then(function (k) {
+        var at = k.all.map(function (l) { return l.id; }).indexOf(k.now), next = k.all[(at + 1) % k.all.length];
+        sonaraOS.keyboardSet(next.id).then(function (ok) { if (ok) lay.textContent = 'Teclado: ' + next.name; });
+      });
+    });
+    sonaraOS.keyboard().then(function (k) { lay.textContent = 'Teclado: ' + layoutName(k); });
+    setup.appendChild(lay);
     var go = button('Conectar', connect, 'ir');
     setup.appendChild(go);
     setup.appendChild(el('p', message, 'estado'));
@@ -337,6 +345,7 @@ var playCamrec; // la llama app.js al poner un video
     pieza: 'M9 2h2v3h2V2h2v3h2a2 2 0 0 1 2 2v2h3v2h-3v2h3v2h-3v2a2 2 0 0 1-2 2h-2v3h-2v-3h-2v3H9v-3H7a2 2 0 0 1-2-2v-2H2v-2h3v-2H2V9h3V7a2 2 0 0 1 2-2h2zM8 8v8h8V8z',
     bt: 'M11 2l6.500 5.500L13.300 12l4.200 4.500L11 22v-7.200l-3.900 3.300-1.400-1.500L10.700 12 5.700 7.400l1.400-1.500L11 9.200zM13 6.300v3.200l1.800-1.800zM13 14.500v3.200l1.800-1.500z',
     pantalla: 'M2 4h20v13H2zM4 6v9h16V6zM7 19h10v2H7z',
+    teclado: 'M2 5h20v14H2zM4 7v10h16V7zM6 9h2v2H6zM10 9h2v2h-2zM14 9h2v2h-2zM17 9h1.500v5H17zM6 12h2v2H6zM10 12h2v2h-2zM14 12h2v2h-2zM8 15h8v1.300H8z',
     sonido: 'M3 9v6h4l5 5V4L7 9zM15 8v8a4.5 4.5 0 0 0 0-8zM15 3.500v2.100a7 7 0 0 1 0 12.800v2.100a9 9 0 0 0 0-17z',
     letra: 'M4 5h16v2.500H4zM4 10.700h10v2.500H4zM4 16.500h13V19H4z',
     disco: 'M4 4h16v7H4zM4 13h16v7H4zM7 6.500v2h2v-2zM7 15.500v2h2v-2z',
@@ -374,7 +383,7 @@ var playCamrec; // la llama app.js al poner un video
     side.appendChild(el('div', '', 'filas'));
     here.fill();
     var rows = side.querySelectorAll('.fila');
-    (rows[focus || 0] || rows[0]).focus();
+    if (rows.length) (rows[focus || 0] || rows[0]).focus(); else document.activeElement.blur();
   }
   function enter(title, fill) {
     var rows = [].slice.call(side.querySelectorAll('.fila'));
@@ -400,6 +409,7 @@ var playCamrec; // la llama app.js al poner un video
     enter('Configuración', function () {
       var net = row('Red e Internet', 'Buscando…', function () { enter('Red e Internet', netPage); }, 'red');
       row('Bluetooth', 'Controles, audífonos, teclados', function () { enter('Bluetooth', btPage); }, 'bt');
+      var keys = row('Teclado', '', function () { enter('Teclado', keyboardPage); }, 'teclado');
       var size = row('Pantalla', '', function () { enter('Pantalla', screenPage); }, 'pantalla');
       row('Sonido', 'Volumen ' + level(), function () { enter('Sonido', soundPage); }, 'sonido');
       row('Letra', offsetText(), function () { enter('Letra', wordsPage); }, 'letra');
@@ -410,6 +420,7 @@ var playCamrec; // la llama app.js al poner un video
       netText().then(function (s) { net.say(s); });
       if (live) parts.say('Se buscan al instalar'); else sonaraOS.drivers().then(function (s) { parts.say(driversText(s)); });
       sonaraOS.screen().then(function (s) { size.say(s.now ? s.now.replace('x', ' × ') : ''); });
+      sonaraOS.keyboard().then(function (k) { keys.say(layoutName(k)); });
       sonaraOS.info().then(function (i) { disk.say(gb(i.free) + ' libres'); info.say('Versión ' + i.version); });
     });
   }
@@ -480,6 +491,25 @@ var playCamrec; // la llama app.js al poner un video
     });
   }
   sonaraOS.onBtCode(function (code) { notice('Escribe ' + code + ' en el teclado y presiona Enter.', 30000); });
+
+  // ---------- idioma del teclado ----------
+  function layoutName(k) { return k.all.filter(function (l) { return l.id === k.now; })[0].name; }
+  function keyboardPage() {
+    var box = side.lastChild, rows = [];
+    sonaraOS.keyboard().then(function (k) {
+      if (!box.isConnected) return;
+      rows = k.all.map(function (l) {
+        var b = row(l.name, l.id === k.now ? 'En uso' : '', function () {
+          sonaraOS.keyboardSet(l.id).then(function (ok) {
+            if (ok) rows.forEach(function (r) { r.say(r === b ? 'En uso' : ''); }); else notice('No se pudo cambiar el teclado.');
+          });
+        });
+        if (l.id === k.now) b.focus();
+        return b;
+      });
+      side.appendChild(el('p', 'Elige el que dice tu teclado. Si tiene la tecla Ñ, es español: el de Latinoamérica lleva la @ en la Q y el de España, en el 2.', 'nota'));
+    });
+  }
 
   // ---------- pantalla ----------
   function screenPage() {

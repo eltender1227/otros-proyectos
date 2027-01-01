@@ -1,3 +1,6 @@
 #!/bin/sh
 # YTLoader, desde su código. Guarda en ~/Música y ~/Videos, que es donde busca Sonara.
+# Con LANG=C.UTF-8 cree que el equipo está en inglés; sin él abre en español, y LC_CTYPE conserva la ñ y los acentos.
+unset LANG
+export LC_CTYPE=C.UTF-8
 cd "$HOME/.local/share/YTLoader" && exec python3 YTLoader.pyw

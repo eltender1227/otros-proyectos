@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('sonaraOS', {
   screen: () => ipcRenderer.invoke('os-screen'),
   screenSet: size => ipcRenderer.invoke('os-screen-set', size),
   screenKeep: yes => ipcRenderer.invoke('os-screen-keep', yes),
+  keyboard: () => ipcRenderer.invoke('os-keyboard'),
+  keyboardSet: id => ipcRenderer.invoke('os-keyboard-set', id),
   camrec: url => ipcRenderer.invoke('os-camrec', url),
   onCamrec: fn => ipcRenderer.on('os-camrec', (e, n) => fn(n)),
   onUsb: fn => ipcRenderer.on('os-usb', () => fn()),

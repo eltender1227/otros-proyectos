@@ -6,7 +6,7 @@ const { fileURLToPath, pathToFileURL } = require('url');
 const { prepare } = require('./camrec.js');
 const youtube = require('./youtube.js');
 const { missing } = require('./mandos.js');
-const bluetooth = require('./bluetooth.js'), screen = require('./pantalla.js');
+const bluetooth = require('./bluetooth.js'), screen = require('./pantalla.js'), keyboard = require('./teclado.js');
 
 const LIVE = '/run/sonara-iso'; // existe si se arrancó desde el ISO, sin instalar
 const live = fs.existsSync(LIVE + '/base');
@@ -115,6 +115,8 @@ ipcMain.handle('os-bt-forget', (e, id) => bluetooth.forget(String(id)));
 ipcMain.handle('os-screen', () => screen.state());
 ipcMain.handle('os-screen-set', (e, size) => { try { return screen.set(String(size)); } catch (err) { screen.revert(); return 0; } });
 ipcMain.handle('os-screen-keep', (e, yes) => yes ? screen.keep() : screen.revert());
+ipcMain.handle('os-keyboard', () => keyboard.state());
+ipcMain.handle('os-keyboard-set', (e, id) => keyboard.set(String(id)));
 const PAD = ['Enter', 'Escape', 'Up', 'Down', 'Left', 'Right', 'MediaPreviousTrack', 'MediaNextTrack', 'MediaPlayPause'];
 ipcMain.on('os-pad', (e, key, type, again) => {
   if (!PAD.includes(key) || (type !== 'keyDown' && type !== 'keyUp')) return;
@@ -221,6 +223,7 @@ module.exports = {
   allowed: () => false, // main.js pone aquí qué archivos están en la lista
   start(win) {
     screen.restore();
+    keyboard.restore();
     watchHeat(win);
     // se muestra ya dibujada: pedir pantalla completa antes la enseña en blanco
     win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });

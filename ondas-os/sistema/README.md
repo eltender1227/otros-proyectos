@@ -1,6 +1,6 @@
 # Sonara OS
 
-Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.6, para PC de 64 bits (BIOS o UEFI, también con
+Un Linux que al encender abre Sonara a pantalla completa. Versión de prueba 0.7, para PC de 64 bits (BIOS o UEFI, también con
 arranque seguro) y Raspberry Pi 4. **Falta probarla en una Raspberry de verdad**; en QEMU arranca.
 
 - El ISO arranca y pregunta si quieres **instalar en el disco** o **probar sin instalar**. Instalar borra el disco que elijas.
@@ -19,8 +19,10 @@ arranque seguro) y Raspberry Pi 4. **Falta probarla en una Raspberry de verdad**
   la primera vez prepara una copia MP4 y guarda las cinco últimas.
 - **Bluetooth**: controles de juego, audífonos, parlantes, teclados y mouse. En el control, la cruceta mueve, A elige, B vuelve,
   Start pausa y los gatillos de arriba cambian de canción.
+- **Teclado**: español de Latinoamérica al encender; en *Configuración → Teclado* se cambia al de España o al inglés. También se puede
+  cambiar al escribir la clave del Wi-Fi.
 - **Pantalla**: resolución (si no se confirma en 15 segundos vuelve la anterior) y zona segura, para teles que cortan los bordes.
-- **Configuración** es un panel a la derecha, con flechas y OK: red, Bluetooth, pantalla, sonido, letra, almacenamiento, información y apagar.
+- **Configuración** es un panel a la derecha, con flechas y OK: red, Bluetooth, teclado, pantalla, sonido, letra, almacenamiento, información y apagar.
 - `Ctrl + Alt + F2` (o `Ctrl + Alt + T`) abre **TERMINAL DEBUG SONARA OS**, una terminal de root **sin clave**: quien tenga el teclado
   manda en el equipo. Se cierra con `exit`. Sonara y YTLoader corren con un usuario normal.
 - Mantener **R** cuatro segundos provoca un kernel panic de verdad. El equipo se reinicia solo y al encender cuenta qué falló.
