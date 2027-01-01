@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
@@ -16,6 +17,7 @@ import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.media.browse.MediaBrowser;
+import android.net.Uri;
 import android.os.Bundle;
 import android.service.media.MediaBrowserService;
 import android.os.Build;
@@ -44,12 +46,21 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
     private boolean resume;  // la pausó una llamada o el asistente: al terminar, sigue
     private Track drawn;     // de quién es «art»
     private Bitmap art;
+    private boolean car;     // hay un auto conectado: ahí la letra va línea por línea, debajo del título
+    private Track sung;      // de quién es «words»
+    private Lyrics words;
+    private String line;     // la que suena ahora, o null
     private final ExecutorService reader = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     // al desconectar el auto o los audífonos no sigue sonando por el parlante
     private final BroadcastReceiver unplugged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { pause(); }
     };
+
+    private final BroadcastReceiver carChanged = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { checkCar(); }
+    };
+    private final Runnable nextLine = this::showLine;
 
     static void play(Context c, List<Track> songs, Track chosen) {
         queue = songs;
@@ -105,6 +116,10 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
             }
             @Override public void onCustomAction(String action, Bundle extras) {
                 if (action.equals("repetir")) { repeat = !repeat; notifyState(); }
+                else if (action.equals("letra")) {
+                    getSharedPreferences("player", MODE_PRIVATE).edit().putBoolean("carLyrics", !carLyrics()).apply();
+                    notifyState();
+                }
                 else if (queue.size() > 1) skip(1 + (int) (Math.random() * (queue.size() - 1)));
             }
             @Override public void onPause() { pause(); }
@@ -117,6 +132,8 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
         setSessionToken(session.getSessionToken());
         session.setPlaybackState(state(PlaybackState.STATE_NONE).build());
         registerReceiver(unplugged, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+        IntentFilter cars = new IntentFilter("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED");
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(carChanged, cars, RECEIVER_EXPORTED); else registerReceiver(carChanged, cars);
     }
 
     /** Pone a sonar lo pedido; si no hay nada, el auto muestra por qué. */
@@ -130,8 +147,73 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
         });
     }
 
+    private boolean carLyrics() { return getSharedPreferences("player", MODE_PRIVATE).getBoolean("carLyrics", true); }
+
+    /** Android Auto dice si hay un auto conectado (0 = no); si no responde, se supone que sí. */
+    private void checkCar() {
+        reader.execute(() -> {
+            boolean now = true;
+            try (Cursor c = getContentResolver().query(Uri.parse("content://androidx.car.app.connection"),
+                    new String[] {"CarConnectionState"}, null, null, null)) {
+                if (c != null && c.moveToFirst()) now = c.getInt(c.getColumnIndexOrThrow("CarConnectionState")) != 0;
+            } catch (RuntimeException e) { /* versión vieja: no lo dice */ }
+            boolean connected = now;
+            main.post(() -> {
+                if (current != this || car == connected) return;
+                car = connected;
+                if (player != null) notifyState();
+            });
+        });
+    }
+
+    /** Busca la línea que suena y deja lista la siguiente. */
+    private void showLine() {
+        main.removeCallbacks(nextLine);
+        Track t = track();
+        if (t == null || player == null) return;
+        if (car && sung != t) {
+            sung = t;
+            words = null;
+            reader.execute(() -> {
+                String raw = NowPlayingActivity.read(this, t);
+                Lyrics found = raw == null || raw.trim().isEmpty() ? null : Lyrics.parse(raw);
+                main.post(() -> {
+                    if (sung != t || current != this || found == null || !found.synced) return;
+                    words = found;
+                    if (player != null) notifyState(); // sale también el botón
+                });
+            });
+        }
+        String now = null;
+        if (car && sung == t && words != null && carLyrics()) {
+            long at = position() + SettingsActivity.offset(this);
+            int i = words.indexAt(at);
+            if (i >= 0 && !words.lines.get(i).text.isEmpty()) now = words.lines.get(i).text;
+            if (isPlaying()) main.postDelayed(nextLine, i + 1 < words.lines.size()
+                    ? Math.max(40, Math.min(1000, words.lines.get(i + 1).ms - at)) : 1000);
+        }
+        if (now == null ? line == null : now.equals(line)) return;
+        line = now;
+        describe(t);
+    }
+
+    /** Con letra, el artista pasa junto al título para que no se pierda. */
+    private String heading(Track t) {
+        return line == null || t.artist == null || t.artist.isEmpty() ? t.title : t.title + " · " + t.artist;
+    }
+
+    private void describe(Track t) {
+        session.setMetadata(new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, t.uri.toString())
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
+                .putString(MediaMetadata.METADATA_KEY_TITLE, heading(t))
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, line != null ? line : t.artist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, duration()).build());
+    }
+
     @Override public BrowserRoot onGetRoot(String client, int uid, Bundle hints) {
         if (!Car.allowed(this, client, uid)) return null;
+        if (client.equals("com.google.android.projection.gearhead")) checkCar();
         Bundle style = new Bundle();
         style.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
         style.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1); // en lista: los nombres se leen mejor
@@ -169,6 +251,7 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
         player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         player.setOnPreparedListener(p -> { prepared = true; failures = 0; start(); });
         player.setOnCompletionListener(p -> { if (repeat) start(); else skip(1); });
+        player.setOnSeekCompleteListener(p -> { if (p == player) notifyState(); });
         player.setOnErrorListener((p, what, extra) -> { failed(); return true; });
         try {
             player.setDataSource(this, t.uri);
@@ -240,12 +323,8 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
             art = null;
             Covers.get(this, t, b -> { if (drawn == t && current == this) { art = b; if (player != null) notifyState(); } });
         }
-        session.setMetadata(new MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, t.uri.toString())
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
-                .putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, t.artist)
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, duration()).build());
+        showLine();
+        describe(t);
         session.setPlaybackState(state(isPlaying() ? PlaybackState.STATE_PLAYING
                 : player != null && !prepared ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED).build());
         Notification.Builder b;
@@ -266,17 +345,22 @@ public class PlayerService extends MediaBrowserService implements AudioManager.O
     }
 
     private PlaybackState.Builder state(int what) {
-        return new PlaybackState.Builder()
+        PlaybackState.Builder b = new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
                         | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO
                         | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_PLAY_FROM_SEARCH)
                 .addCustomAction("azar", "Canción al azar", R.drawable.ic_shuffle)
                 .addCustomAction("repetir", repeat ? "Dejar de repetir" : "Repetir esta canción", repeat ? R.drawable.ic_repeat_one : R.drawable.ic_repeat)
                 .setState(what, position(), 1f);
+        if (car && words != null && sung == track()) b.addCustomAction("letra", carLyrics() ? "Ocultar la letra" : "Ver la letra",
+                carLyrics() ? R.drawable.ic_lyrics : R.drawable.ic_lyrics_off);
+        return b;
     }
 
     @Override public void onDestroy() {
         unregisterReceiver(unplugged);
+        unregisterReceiver(carChanged);
+        main.removeCallbacks(nextLine);
         reader.shutdown();
         close();
         session.release();

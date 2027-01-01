@@ -1,6 +1,6 @@
 # Sonara para Android y Android TV
 
-Versión de prueba (0.34). Android 5.0 o posterior.
+Versión de prueba (0.35). Android 5.0 o posterior.
 
 - Música y videos que ya están en el equipo.
 - Debajo de cada canción va su artista, y los nombres que no caben se deslizan.
@@ -9,7 +9,7 @@ Versión de prueba (0.34). Android 5.0 o posterior.
 - **Ecualizador** de cinco bandas con siete ajustes listos y **sonido 3D** (el de Android; no es Dolby Atmos), para música y videos (en Configuración y en "Ahora suena").
 - **ANTI-TOUCH** (en "Ahora suena"), para caminar con el celular en la bolsa: ignora los toques y, si hay sensor de proximidad, apaga la pantalla al guardarlo. Se quita deslizando el candado. El volumen y los audífonos siguen funcionando.
 - La música sigue sonando con la pantalla apagada; responde a controles, mandos y auriculares Bluetooth.
-- **Android Auto**: canciones, artistas y playlist en la pantalla del auto, con carátulas, canción al azar, repetir y búsqueda por voz. Los videos y la letra no salen ahí: Android Auto no los permite a apps de música. Ver abajo cómo activarlo.
+- **Android Auto**: canciones, artistas y playlist en la pantalla del auto, con carátulas, canción al azar, repetir y búsqueda por voz. Si la canción trae letra con tiempos, la línea que suena sale debajo de «canción · artista» (con un botón para quitarla); la letra completa y los videos no, porque Android Auto no los permite a apps de música. Ver abajo cómo activarlo.
 - En Android TV se llama **Sonara TV**: aparece en la pantalla de inicio y se maneja con el control remoto.
 
 ## Letra
