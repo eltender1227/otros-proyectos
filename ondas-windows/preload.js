@@ -6,5 +6,7 @@ contextBridge.exposeInMainWorld('sonara', {
   openExtracted: () => ipcRenderer.invoke('openExtracted'),
   folders: () => ipcRenderer.invoke('folders'),
   add: () => ipcRenderer.invoke('add'),
-  remove: dir => ipcRenderer.invoke('remove', dir)
+  remove: dir => ipcRenderer.invoke('remove', dir),
+  window: what => ipcRenderer.invoke('window', what),
+  onFull: fn => ipcRenderer.on('full', (e, yes) => fn(yes))
 });

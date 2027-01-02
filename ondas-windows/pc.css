@@ -4,6 +4,13 @@ button { cursor: pointer; }
 button:hover { background: #2a2f3b; }
 header { padding: 0 40px; }
 header button { padding: 12px 20px; margin-right: 4px; }
+header.pc { padding: 0 24px 0 40px; }
+header.pc .logo { margin-right: 20px; }
+header.pc .logo, header.pc button { white-space: nowrap; flex: none; }
+header.pc button { font-size: 27px; padding: 12px 15px; }
+header.pc [data-window] { padding: 12px 14px; margin: 0; }
+header.pc [data-window="minimize"] { margin-left: auto; }
+header [data-window="close"]:hover, header [data-window="close"]:focus { background: #b3261e; color: #fff; }
 main, #settings { overflow-y: auto; }
 ::-webkit-scrollbar { width: 14px; }
 #letters { right: 20px; }

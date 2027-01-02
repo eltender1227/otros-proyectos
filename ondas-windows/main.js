@@ -57,9 +57,16 @@ ipcMain.handle('add', async () => {
 // solo la saca de la lista: no toca los archivos
 ipcMain.handle('remove', (e, dir) => keep(chosen().filter(d => d !== dir)));
 
+// botones de arriba: la pantalla completa no muestra los de Windows
+ipcMain.handle('window', (e, what) => {
+  if (what === 'close') win.close();
+  else if (what === 'minimize') win.minimize();
+  else if (!system.fixed) win.setFullScreen(!win.isFullScreen());
+});
+
 function open() {
   win = new BrowserWindow({
-    width: 1280, height: 760, minWidth: 720, minHeight: 440, backgroundColor: '#0d0f14', title: 'Sonara',
+    width: 1280, height: 760, minWidth: 720, minHeight: 440, backgroundColor: '#0d0f14', title: 'Sonara', fullscreen: true,
     icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false, spellcheck: false },
     ...system.window
@@ -71,6 +78,7 @@ function open() {
   win.webContents.on('before-input-event', (e, key) => {
     if (key.type === 'keyDown' && key.key === 'F11' && !system.fixed) win.setFullScreen(!win.isFullScreen());
   });
+  for (const n of ['enter-full-screen', 'leave-full-screen']) win.on(n, () => win.webContents.send('full', win.isFullScreen()));
   system.start(win);
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 }

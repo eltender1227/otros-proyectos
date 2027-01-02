@@ -31,6 +31,32 @@ window.tizen = {
   application: { getCurrentApplication: function () { return { exit: function () {} }; } }
 };
 
+// ---------- ventana: minimizar, salir de pantalla completa y cerrar (Sonara OS no los usa) ----------
+if (!window.sonaraOS) {
+  var full = true;
+  var drawWindow = function () {
+    [['minimize', 'Minimizar', 'M5 11h14v2H5z'],
+      full ? ['full', 'Ver en ventana (F11)', 'M4 8h4V4h2v6H4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z']
+        : ['full', 'Pantalla completa (F11)', 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z'],
+      ['close', 'Cerrar Sonara', 'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z']
+    ].forEach(function (x) {
+      var b = document.querySelector('[data-window="' + x[0] + '"]');
+      if (!b) {
+        b = document.createElement('button');
+        b.setAttribute('data-window', x[0]);
+        b.onclick = function () { sonara.window(x[0]); };
+        document.querySelector('header').appendChild(b);
+      }
+      b.title = x[1];
+      b.setAttribute('aria-label', x[1]);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + x[2] + '"/></svg>';
+    });
+  };
+  document.querySelector('header').className = 'pc';
+  drawWindow();
+  sonara.onFull(function (yes) { full = yes; drawWindow(); });
+}
+
 // ---------- carpetas ----------
 function listFolders() {
   sonara.folders().then(function (dirs) {
